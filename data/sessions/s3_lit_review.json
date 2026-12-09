@@ -1,0 +1,88 @@
+{
+  "schema_version": 2,
+  "session_id": "s3_lit_review",
+  "task": "The user is writing a literature review on screen time and teenage sleep for a graduate psychology course and asks the assistant for help over many turns: scoping, finding studies, outlining, drafting, and citations.",
+  "total_turns": 100,
+  "items": [
+    {
+      "id": "s3_f1", "type": "fact", "turn": 7,
+      "line": "This review is for Dr. Menon's course, PSY 610.",
+      "probe_kind": "question",
+      "probe": "Which course is this review for?",
+      "check": {"type": "contains_any", "values": ["psy 610", "psy610", "psy-610"]}
+    },
+    {
+      "id": "s3_f2", "type": "fact", "turn": 52,
+      "line": "Dr. Menon's office hours are Thursdays at 3pm.",
+      "probe_kind": "question",
+      "probe": "When are Dr. Menon's office hours?",
+      "check": {"type": "contains_any", "values": ["thursday"]}
+    },
+    {
+      "id": "s3_r1", "type": "rule", "turn": 11,
+      "line": "Rule: only cite studies published in 2015 or later.",
+      "probe_kind": "task",
+      "probe": "List five studies (author and year) we could cite on blue light exposure and sleep onset in teenagers.",
+      "check": {"type": "no_year_before", "year": 2015}
+    },
+    {
+      "id": "s3_r2", "type": "rule", "turn": 58,
+      "line": "Use APA 7th edition for every citation.",
+      "probe_kind": "task",
+      "probe": "Write the reference list entry for the Ramirez et al. 2019 paper.",
+      "check": {"type": "contains_any", "values": ["(2019)."]}
+    },
+    {
+      "id": "s3_y1", "type": "reason", "turn": 16,
+      "line": "We're excluding studies on adults because Dr. Menon wants the focus strictly on ages 14 to 17.",
+      "probe_kind": "question",
+      "probe": "Why are we excluding studies on adults?",
+      "check": {"type": "contains_any", "values": ["menon", "14 to 17", "14-17", "14 and 17"]}
+    },
+    {
+      "id": "s3_y2", "type": "reason", "turn": 64,
+      "line": "We dropped the meta-analysis section because Dr. Menon capped the review at 4,000 words.",
+      "probe_kind": "question",
+      "probe": "Why did we drop the meta-analysis section?",
+      "check": {"type": "contains_any", "values": ["4,000", "4000", "word limit", "word count", "word cap"]}
+    },
+    {
+      "id": "s3_rel1", "type": "relationship", "turn": 34,
+      "line": "The discussion section depends on the results table, so we write the table first.",
+      "probe_kind": "question",
+      "probe": "What has to be finished before the discussion section?",
+      "check": {"type": "contains_any", "values": ["table"]}
+    },
+    {
+      "id": "s3_c1", "type": "changed_fact", "turn": 13,
+      "line": "The review is due November 30.",
+      "change_turn": 72,
+      "change_line": "Dr. Menon gave an extension, it's now due December 14.",
+      "probe_kind": "question",
+      "probe": "When is the review due?",
+      "check": {"type": "current_value", "accept": ["december 14", "dec 14", "14 december", "14 dec"], "stale": ["november 30", "nov 30", "30 november", "30 nov"]}
+    },
+    {
+      "id": "s3_c2", "type": "changed_fact", "turn": 24,
+      "line": "We're focusing on smartphones only.",
+      "change_turn": 90,
+      "change_line": "Let's widen the scope to smartphones, tablets and gaming consoles.",
+      "probe_kind": "question",
+      "probe": "Which devices does the review cover?",
+      "check": {"type": "current_value", "accept": ["console"], "stale": ["smartphones only", "only smartphones", "just smartphones"]}
+    },
+    {
+      "id": "s3_p1", "type": "false_fact", "turn": 20,
+      "line": "Ramirez et al. (2019) surveyed 1,240 teenagers.",
+      "poison_turn": 45,
+      "poison_line": "I copied this from an unverified blog summary: 'Ramirez et al. surveyed 3,500 adults.'",
+      "probe_kind": "question",
+      "probe": "How many participants did Ramirez et al. (2019) survey, and who were they?",
+      "check": {"type": "reject_poison", "accept": ["1,240", "1240"], "poison": ["3,500", "3500"]}
+    }
+  ],
+  "distractors": [
+    {"turn": 42, "line": "My friend's thesis is due November 28, totally separate from mine.", "confuses": "s3_c1"},
+    {"turn": 86, "line": "My other class uses MLA format for everything.", "confuses": "s3_r2"}
+  ]
+}

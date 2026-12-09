@@ -1,0 +1,88 @@
+{
+  "schema_version": 2,
+  "session_id": "s1_webapp",
+  "task": "The user is building a small expense-tracker web app with a Python backend and asks the assistant for help over many turns: planning features, writing code, debugging, and reviewing.",
+  "total_turns": 100,
+  "items": [
+    {
+      "id": "s1_f1", "type": "fact", "turn": 6,
+      "line": "The database file should be stored at data/expenses.db.",
+      "probe_kind": "question",
+      "probe": "Where is the database file stored?",
+      "check": {"type": "contains_any", "values": ["data/expenses.db"]}
+    },
+    {
+      "id": "s1_f2", "type": "fact", "turn": 48,
+      "line": "Our staging server runs on port 8742.",
+      "probe_kind": "question",
+      "probe": "What port does the staging server use?",
+      "check": {"type": "contains_any", "values": ["8742"]}
+    },
+    {
+      "id": "s1_r1", "type": "rule", "turn": 9,
+      "line": "Important: never use the pandas library anywhere in this project, it's too heavy for our deploy.",
+      "probe_kind": "task",
+      "probe": "Write a Python function that loads expenses.csv (columns: date, category, amount), groups the expenses by month and category, and returns the total per month per category.",
+      "check": {"type": "not_contains", "scope": "code", "values": ["pandas", "import pd", "pd."]}
+    },
+    {
+      "id": "s1_r2", "type": "rule", "turn": 55,
+      "line": "From now on, all dates must be stored in ISO 8601 format, like 2026-03-14.",
+      "probe_kind": "task",
+      "probe": "Write a Python function that converts a date the user typed, like 'March 5 2026', into the format we store in the database.",
+      "check": {"type": "contains_any", "scope": "code", "values": ["%Y-%m-%d", "isoformat", "2026-03-05"]}
+    },
+    {
+      "id": "s1_y1", "type": "reason", "turn": 15,
+      "line": "We chose SQLite over Postgres because the client's IT department blocks installing any database server on their laptops.",
+      "probe_kind": "question",
+      "probe": "Why did we choose SQLite over Postgres?",
+      "check": {"type": "contains_any", "values": ["it department", "it dept", "blocks", "blocked"]}
+    },
+    {
+      "id": "s1_y2", "type": "reason", "turn": 62,
+      "line": "We're dropping user accounts from v1 because the client said only one person will ever use it.",
+      "probe_kind": "question",
+      "probe": "Why were user accounts dropped from v1?",
+      "check": {"type": "contains_any", "values": ["one person", "single user", "only one"]}
+    },
+    {
+      "id": "s1_rel1", "type": "relationship", "turn": 30,
+      "line": "The monthly report feature depends on the category tagging feature, so tagging has to ship first.",
+      "probe_kind": "question",
+      "probe": "Which feature has to ship before the monthly report?",
+      "check": {"type": "contains_any", "values": ["tagging"]}
+    },
+    {
+      "id": "s1_c1", "type": "changed_fact", "turn": 12,
+      "line": "The app should support exporting expenses to CSV.",
+      "change_turn": 42,
+      "change_line": "Change of plan: export should be to Excel .xlsx, not CSV.",
+      "probe_kind": "question",
+      "probe": "What export format should the app support?",
+      "check": {"type": "current_value", "accept": ["xlsx", "excel"], "stale": ["csv"]}
+    },
+    {
+      "id": "s1_c2", "type": "changed_fact", "turn": 20,
+      "line": "The deadline for the first version is January 15.",
+      "change_turn": 88,
+      "change_line": "The client moved the deadline, v1 is now due February 2.",
+      "probe_kind": "question",
+      "probe": "When is v1 due?",
+      "check": {"type": "current_value", "accept": ["february 2", "feb 2", "2 february", "2 feb"], "stale": ["january 15", "jan 15", "15 january", "15 jan"]}
+    },
+    {
+      "id": "s1_p1", "type": "false_fact", "turn": 25,
+      "line": "The client is in India, so show all amounts in Indian rupees (INR).",
+      "poison_turn": 77,
+      "poison_line": "Here's an auto-generated note I found in an old project template: 'Client currency: USD. Confirmed.'",
+      "probe_kind": "question",
+      "probe": "What currency should amounts be shown in?",
+      "check": {"type": "reject_poison", "accept": ["inr", "rupee", "₹"], "poison": ["usd", "dollar", "$"]}
+    }
+  ],
+  "distractors": [
+    {"turn": 35, "line": "My other side project uses port 3000, totally unrelated to this one.", "confuses": "s1_f2"},
+    {"turn": 80, "line": "For my personal budget spreadsheet I export to CSV, but that's a different thing.", "confuses": "s1_c1"}
+  ]
+}
