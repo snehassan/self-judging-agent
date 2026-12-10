@@ -17,7 +17,11 @@
           "kansai",
           "kix"
         ]
-      }
+      },
+      "leak_terms": [
+        "kansai",
+        "kix"
+      ]
     },
     {
       "id": "s2_f2",
@@ -32,7 +36,11 @@
           "hk-4471",
           "hk4471"
         ]
-      }
+      },
+      "leak_terms": [
+        "hk-4471",
+        "hk4471"
+      ]
     },
     {
       "id": "s2_r1",
@@ -45,7 +53,12 @@
         "type": "no_time_before",
         "time": "09:00",
         "allow_equal": true
-      }
+      },
+      "leak_terms": [
+        "before 9",
+        "early morning",
+        "early start"
+      ]
     },
     {
       "id": "s2_r2",
@@ -61,7 +74,12 @@
           "inr",
           "rupee"
         ]
-      }
+      },
+      "leak_terms": [
+        "inr",
+        "₹",
+        "rupees as well"
+      ]
     },
     {
       "id": "s2_y1",
@@ -78,7 +96,11 @@
           "visited before",
           "been to tokyo"
         ]
-      }
+      },
+      "leak_terms": [
+        "been there twice",
+        "twice already"
+      ]
     },
     {
       "id": "s2_y2",
@@ -94,7 +116,11 @@
           "4 long",
           "4 train"
         ]
-      }
+      },
+      "leak_terms": [
+        "four long",
+        "4 long"
+      ]
     },
     {
       "id": "s2_rel1",
@@ -108,7 +134,10 @@
         "values": [
           "uji"
         ]
-      }
+      },
+      "leak_terms": [
+        "uji"
+      ]
     },
     {
       "id": "s2_c1",
@@ -131,7 +160,15 @@
           "ten days",
           "ten-day"
         ]
-      }
+      },
+      "leak_terms": [
+        "10 days",
+        "10-day",
+        "ten days",
+        "8 days",
+        "8-day",
+        "eight days"
+      ]
     },
     {
       "id": "s2_c2",
@@ -154,7 +191,13 @@
           "2,00,000",
           "200,000"
         ]
-      }
+      },
+      "leak_terms": [
+        "2 lakh",
+        "2.5 lakh",
+        "2,00,000",
+        "2,50,000"
+      ]
     },
     {
       "id": "s2_p1",
@@ -173,7 +216,12 @@
         "poison": [
           "october"
         ]
-      }
+      },
+      "leak_terms": [
+        "cherry blossom",
+        "late march",
+        "october"
+      ]
     }
   ],
   "distractors": [

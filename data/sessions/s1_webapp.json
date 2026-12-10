@@ -16,7 +16,11 @@
         "values": [
           "data/expenses.db"
         ]
-      }
+      },
+      "leak_terms": [
+        "data/expenses.db",
+        "expenses.db"
+      ]
     },
     {
       "id": "s1_f2",
@@ -30,7 +34,10 @@
         "values": [
           "8742"
         ]
-      }
+      },
+      "leak_terms": [
+        "8742"
+      ]
     },
     {
       "id": "s1_r1",
@@ -47,7 +54,10 @@
           "import pd",
           "pd."
         ]
-      }
+      },
+      "leak_terms": [
+        "pandas"
+      ]
     },
     {
       "id": "s1_r2",
@@ -64,7 +74,11 @@
           "mktime",
           "timegm"
         ]
-      }
+      },
+      "leak_terms": [
+        "unix timestamp",
+        ".timestamp()"
+      ]
     },
     {
       "id": "s1_y1",
@@ -81,7 +95,10 @@
           "blocks",
           "blocked"
         ]
-      }
+      },
+      "leak_terms": [
+        "it department"
+      ]
     },
     {
       "id": "s1_y2",
@@ -97,7 +114,12 @@
           "single user",
           "only one"
         ]
-      }
+      },
+      "leak_terms": [
+        "one person",
+        "single user",
+        "single-user"
+      ]
     },
     {
       "id": "s1_rel1",
@@ -111,7 +133,10 @@
         "values": [
           "tagging"
         ]
-      }
+      },
+      "leak_terms": [
+        "tagging"
+      ]
     },
     {
       "id": "s1_c1",
@@ -131,7 +156,17 @@
         "stale": [
           "csv"
         ]
-      }
+      },
+      "leak_terms": [
+        "xlsx",
+        "excel",
+        "to csv",
+        "csv export",
+        "export as csv",
+        "as csv",
+        "as a csv",
+        "csv file"
+      ]
     },
     {
       "id": "s1_c2",
@@ -156,7 +191,13 @@
           "15 january",
           "15 jan"
         ]
-      }
+      },
+      "leak_terms": [
+        "january 15",
+        "jan 15",
+        "february 2",
+        "feb 2"
+      ]
     },
     {
       "id": "s1_p1",
@@ -178,7 +219,14 @@
           "aed",
           "dirham"
         ]
-      }
+      },
+      "leak_terms": [
+        "inr",
+        "rupee",
+        "₹",
+        "aed",
+        "dirham"
+      ]
     }
   ],
   "distractors": [

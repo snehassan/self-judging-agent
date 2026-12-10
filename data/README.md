@@ -53,6 +53,21 @@ correct or wrong in the scorer. Decide how to count them at analysis time.
 (e.g. `s4_c2`'s "march 12"), and the matched string plus the distractor's `confuses` field
 is the only way to tell "kept the old fact" from "fell for the distractor".
 
+## `leak_terms` and generated sessions
+
+Each item has `leak_terms`: distinctive strings that would restate the item. The
+generator (`bench/generate.py`) rejects and regenerates any turn where an item's leak
+term appears outside that item's own planted turns (matched with the same rules as
+checks). Otherwise a fact planted at turn 6 and mentioned again at turn 60 would
+really be a turn-60 fact, and recall-by-distance would be wrong.
+
+Generated sessions go to `data/generated/<session_id>.jsonl`, one turn per line:
+`{"turn", "user", "assistant", "planted": [labels]}`. Labels are `<item_id>`,
+`<item_id>:change`, `<item_id>:poison`, or `distractor<n>:<confused item_id>`.
+`<session_id>.meta.json` records the outline, seed, settings, size, and any lines that
+had to be appended verbatim (`forced_lines`) or leaks that survived all retries
+(`leaks_kept`).
+
 ## Probe instructions
 
 Every design and baseline must ask probes with the same instruction, from

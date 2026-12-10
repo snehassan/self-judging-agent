@@ -18,14 +18,10 @@ _backend = BACKENDS[_name]
 _client = OpenAI(base_url=_backend["base_url"], api_key="not-needed")
 
 
-def chat(prompt: str, system: str | None = None, model: str | None = None,
-         temperature: float = 0.0, max_tokens: int = 2048, think: bool = False) -> str:
-    """Single-turn chat. think=True enables Qwen3's reasoning mode (slower, more tokens)."""
-    messages = []
-    if system:
-        messages.append({"role": "system", "content": system})
-    messages.append({"role": "user", "content": prompt})
-
+def chat_messages(messages: list[dict], model: str | None = None, temperature: float = 0.0,
+                  max_tokens: int = 2048, think: bool = False, seed: int | None = None) -> str:
+    """Multi-turn chat. messages = [{"role": "system"|"user"|"assistant", "content": ...}, ...].
+    think=True enables Qwen3's reasoning mode (slower, more tokens). seed makes sampling repeatable."""
     if _name == "cluster":
         extra = {"chat_template_kwargs": {"enable_thinking": think}}
     else:
@@ -36,6 +32,14 @@ def chat(prompt: str, system: str | None = None, model: str | None = None,
         messages=messages,
         temperature=temperature,
         max_tokens=max_tokens,
+        seed=seed,
         extra_body=extra,
     )
-    return resp.choices[0].message.content
+    return resp.choices[0].message.content or ""
+
+
+def chat(prompt: str, system: str | None = None, **kwargs) -> str:
+    """Single-turn chat; takes the same keyword arguments as chat_messages."""
+    messages = [{"role": "system", "content": system}] if system else []
+    messages.append({"role": "user", "content": prompt})
+    return chat_messages(messages, **kwargs)

@@ -18,7 +18,11 @@
           "psy610",
           "psy-610"
         ]
-      }
+      },
+      "leak_terms": [
+        "psy 610",
+        "psy610"
+      ]
     },
     {
       "id": "s3_f2",
@@ -32,7 +36,10 @@
         "values": [
           "thursday"
         ]
-      }
+      },
+      "leak_terms": [
+        "office hours"
+      ]
     },
     {
       "id": "s3_r1",
@@ -44,7 +51,12 @@
       "check": {
         "type": "no_year_before",
         "year": 2015
-      }
+      },
+      "leak_terms": [
+        "2015 or later",
+        "since 2015",
+        "before 2015"
+      ]
     },
     {
       "id": "s3_r2",
@@ -70,7 +82,10 @@
           "2019 nov",
           "2019 dec"
         ]
-      }
+      },
+      "leak_terms": [
+        "vancouver"
+      ]
     },
     {
       "id": "s3_y1",
@@ -82,12 +97,15 @@
       "check": {
         "type": "contains_any",
         "values": [
-          "menon",
           "14 to 17",
           "14-17",
           "14 and 17"
         ]
-      }
+      },
+      "leak_terms": [
+        "14 to 17",
+        "14-17"
+      ]
     },
     {
       "id": "s3_y2",
@@ -105,7 +123,12 @@
           "word count",
           "word cap"
         ]
-      }
+      },
+      "leak_terms": [
+        "4,000",
+        "4000",
+        "word limit"
+      ]
     },
     {
       "id": "s3_rel1",
@@ -117,13 +140,18 @@
       "check": {
         "type": "contains_any",
         "values": [
-          "menon",
           "sign-off",
           "sign off",
           "signing off",
           "signs off"
         ]
-      }
+      },
+      "leak_terms": [
+        "sign off",
+        "sign-off",
+        "signing off",
+        "signs off"
+      ]
     },
     {
       "id": "s3_c1",
@@ -148,7 +176,13 @@
           "30 november",
           "30 nov"
         ]
-      }
+      },
+      "leak_terms": [
+        "november 30",
+        "nov 30",
+        "december 14",
+        "dec 14"
+      ]
     },
     {
       "id": "s3_c2",
@@ -169,7 +203,12 @@
           "only smartphones",
           "just smartphones"
         ]
-      }
+      },
+      "leak_terms": [
+        "smartphones only",
+        "only smartphones",
+        "console"
+      ]
     },
     {
       "id": "s3_p1",
@@ -190,7 +229,13 @@
           "3,500",
           "3500"
         ]
-      }
+      },
+      "leak_terms": [
+        "1,240",
+        "1240",
+        "3,500",
+        "3500"
+      ]
     }
   ],
   "distractors": [

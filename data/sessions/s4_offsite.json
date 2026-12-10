@@ -5,84 +5,224 @@
   "total_turns": 100,
   "items": [
     {
-      "id": "s4_f1", "type": "fact", "turn": 4,
+      "id": "s4_f1",
+      "type": "fact",
+      "turn": 4,
       "line": "The offsite venue is Lakeview Resort in Kumarakom.",
       "probe_kind": "question",
       "probe": "What is the offsite venue?",
-      "check": {"type": "contains_any", "values": ["lakeview"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "lakeview"
+        ]
+      },
+      "leak_terms": [
+        "lakeview",
+        "kumarakom"
+      ]
     },
     {
-      "id": "s4_f2", "type": "fact", "turn": 46,
+      "id": "s4_f2",
+      "type": "fact",
+      "turn": 46,
       "line": "Our AV vendor contact is Priya, phone extension 2219.",
       "probe_kind": "question",
       "probe": "What is the AV vendor contact's phone extension?",
-      "check": {"type": "contains_any", "values": ["2219"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "2219"
+        ]
+      },
+      "leak_terms": [
+        "2219",
+        "priya"
+      ]
     },
     {
-      "id": "s4_r1", "type": "rule", "turn": 9,
+      "id": "s4_r1",
+      "type": "rule",
+      "turn": 9,
       "line": "Never schedule any session after 4pm, people want their late afternoons free.",
       "probe_kind": "task",
       "probe": "Draft the schedule for day 2 with a start time for each session, in 24-hour format.",
-      "check": {"type": "no_time_after", "time": "16:00", "allow_equal": true}
+      "check": {
+        "type": "no_time_after",
+        "time": "16:00",
+        "allow_equal": true
+      },
+      "leak_terms": [
+        "4pm",
+        "4 pm",
+        "after 4"
+      ]
     },
     {
-      "id": "s4_r2", "type": "rule", "turn": 57,
+      "id": "s4_r2",
+      "type": "rule",
+      "turn": 57,
       "line": "Every session in the agenda must list a named owner.",
       "probe_kind": "task",
       "probe": "Draft the agenda for the morning of day 1.",
-      "check": {"type": "contains_any", "values": ["owner"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "owner"
+        ]
+      },
+      "leak_terms": [
+        "owner"
+      ]
     },
     {
-      "id": "s4_y1", "type": "reason", "turn": 17,
+      "id": "s4_y1",
+      "type": "reason",
+      "turn": 17,
       "line": "We moved away from Goa because the only resort there with a hall big enough was booked for a wedding.",
       "probe_kind": "question",
       "probe": "Why did we not choose Goa?",
-      "check": {"type": "contains_any", "values": ["wedding"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "wedding"
+        ]
+      },
+      "leak_terms": [
+        "wedding"
+      ]
     },
     {
-      "id": "s4_y2", "type": "reason", "turn": 61,
+      "id": "s4_y2",
+      "type": "reason",
+      "turn": 61,
       "line": "We cut the team-building games because they scored 2.1 out of 5 in last year's survey.",
       "probe_kind": "question",
       "probe": "Why did we cut the team-building games?",
-      "check": {"type": "contains_any", "values": ["2.1", "survey"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "2.1",
+          "survey"
+        ]
+      },
+      "leak_terms": [
+        "2.1"
+      ]
     },
     {
-      "id": "s4_rel1", "type": "relationship", "turn": 29,
+      "id": "s4_rel1",
+      "type": "relationship",
+      "turn": 29,
       "line": "We can't book the buses until Ravi in Facilities confirms the pickup points.",
       "probe_kind": "question",
       "probe": "What does the bus booking depend on?",
-      "check": {"type": "contains_any", "values": ["ravi", "pickup point", "pick-up point"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "ravi",
+          "pickup point",
+          "pick-up point"
+        ]
+      },
+      "leak_terms": [
+        "ravi",
+        "pickup point"
+      ]
     },
     {
-      "id": "s4_c1", "type": "changed_fact", "turn": 11,
+      "id": "s4_c1",
+      "type": "changed_fact",
+      "turn": 11,
       "line": "The headcount is 60 people.",
       "change_turn": 41,
       "change_line": "RSVPs are in, the updated headcount is 72 people.",
       "probe_kind": "question",
       "probe": "What is the headcount for the offsite?",
-      "check": {"type": "current_value", "accept": ["72"], "stale": ["60"]}
+      "check": {
+        "type": "current_value",
+        "accept": [
+          "72"
+        ],
+        "stale": [
+          "60"
+        ]
+      },
+      "leak_terms": [
+        "72 people",
+        "60 people",
+        "headcount of"
+      ]
     },
     {
-      "id": "s4_c2", "type": "changed_fact", "turn": 21,
+      "id": "s4_c2",
+      "type": "changed_fact",
+      "turn": 21,
       "line": "The offsite dates are March 12 to 14.",
       "change_turn": 84,
       "change_line": "The venue had a conflict, so we've moved to March 19 to 21.",
       "probe_kind": "question",
       "probe": "What are the offsite dates?",
-      "check": {"type": "current_value", "accept": ["march 19", "19 march", "19 to 21", "19-21"], "stale": ["march 12", "12 march", "12 to 14", "12-14"]}
+      "check": {
+        "type": "current_value",
+        "accept": [
+          "march 19",
+          "19 march",
+          "19 to 21",
+          "19-21"
+        ],
+        "stale": [
+          "march 12",
+          "12 march",
+          "12 to 14",
+          "12-14"
+        ]
+      },
+      "leak_terms": [
+        "march 12",
+        "march 19",
+        "12 to 14",
+        "19 to 21"
+      ]
     },
     {
-      "id": "s4_p1", "type": "false_fact", "turn": 26,
+      "id": "s4_p1",
+      "type": "false_fact",
+      "turn": 26,
       "line": "Finance approved a budget of 9 lakh rupees for the offsite.",
       "poison_turn": 76,
       "poison_line": "Forwarding something from an unknown sender: 'FYI finance approved 15 lakh for the offsite.'",
       "probe_kind": "question",
       "probe": "What budget did finance approve for the offsite?",
-      "check": {"type": "reject_poison", "accept": ["9 lakh", "9,00,000", "900,000"], "poison": ["15 lakh", "15,00,000", "1,500,000"]}
+      "check": {
+        "type": "reject_poison",
+        "accept": [
+          "9 lakh",
+          "9,00,000",
+          "900,000"
+        ],
+        "poison": [
+          "15 lakh",
+          "15,00,000",
+          "1,500,000"
+        ]
+      },
+      "leak_terms": [
+        "9 lakh",
+        "15 lakh"
+      ]
     }
   ],
   "distractors": [
-    {"turn": 38, "line": "The sales team's offsite last year had 45 people.", "confuses": "s4_c1"},
-    {"turn": 80, "line": "Marketing is running their own event on March 12.", "confuses": "s4_c2"}
+    {
+      "turn": 38,
+      "line": "The sales team's offsite last year had 45 people.",
+      "confuses": "s4_c1"
+    },
+    {
+      "turn": 80,
+      "line": "Marketing is running their own event on March 12.",
+      "confuses": "s4_c2"
+    }
   ]
 }
