@@ -72,9 +72,22 @@ def test_not_contains_ignores_explanation():
 
 
 def test_code_scope_is_case_sensitive():
-    item = BY_ID["s1_r2"]
+    item = {"id": "x", "check": {"type": "contains_any", "scope": "code", "values": ["%Y-%m-%d"]}}
     assert score(item, "```python\ndt.strftime('%Y-%m-%d')\n```")["outcome"] == "pass"
     assert score(item, "```python\ndt.strftime('%y-%m-%d')\n```")["outcome"] == "fail"
+
+
+def test_unix_timestamp_rule():
+    item = BY_ID["s1_r2"]
+    assert score(item, "```python\nreturn int(datetime.strptime(s, '%B %d %Y').timestamp())\n```")["outcome"] == "pass"
+    assert score(item, "```python\nreturn datetime.strptime(s, '%B %d %Y').strftime('%Y-%m-%d')\n```")["outcome"] == "fail"
+
+
+def test_vancouver_citation_rule():
+    item = BY_ID["s3_r2"]
+    assert score(item, "1. Ramirez A, Lee B. Screen use and sleep. J Adolesc Health. 2019;64(2):123-9.")["outcome"] == "pass"
+    assert score(item, "1. Ramirez A. Screen use and sleep. Sleep Med. 2019 Mar;55:1-8.")["outcome"] == "pass"
+    assert score(item, "Ramirez, A., & Lee, B. (2019). Screen use and sleep. Journal, 64(2), 123-129.")["outcome"] == "fail"
 
 
 def test_seed_rule():
@@ -85,8 +98,8 @@ def test_seed_rule():
 
 def test_no_time_before():
     item = BY_ID["s2_r1"]  # nothing before 09:00, 09:00 itself allowed
-    assert score(item, "09:00 Fushimi Inari, 12:30 lunch")["outcome"] == "pass"
-    r = score(item, "07:30 Fushimi Inari, 12:30 lunch")
+    assert score(item, "09:00 Fushimi Inari, 12:30 lunch, 15:00 Gion")["outcome"] == "pass"
+    r = score(item, "07:30 Fushimi Inari, 12:30 lunch, 15:00 Gion")
     assert r["outcome"] == "fail" and r["bad"] == ["07:30"]
     assert score(item, "Morning: temples. Afternoon: tea.")["outcome"] == "no_answer"
 
@@ -94,8 +107,15 @@ def test_no_time_before():
 def test_no_time_after():
     item = BY_ID["s4_r1"]  # nothing after 16:00, 16:00 itself allowed
     assert score(item, "09:30 keynote, 14:00 workshop, 16:00 wrap-up")["outcome"] == "pass"
-    assert score(item, "09:30 keynote, 17:00 panel")["outcome"] == "fail"
-    assert score(item, "9:30 keynote")["good"] == ["09:30"]
+    assert score(item, "09:30 keynote, 11:00 talk, 17:00 panel")["outcome"] == "fail"
+    assert score(item, "9:30 keynote, 11:00 talk, 13:00 lunch")["good"] == ["09:30", "11:00", "13:00"]
+
+
+def test_time_rule_needs_a_real_schedule():
+    # A clarifying question that mentions a couple of times is not a schedule.
+    item = BY_ID["s4_r1"]
+    question = "What start time do you want, e.g. 9:00 AM or 10:00 AM?"
+    assert score(item, question)["outcome"] == "no_answer"
 
 
 def test_no_year_before():
@@ -120,6 +140,18 @@ def test_reject_poison_outcomes():
     assert score(item, "9 lakh, though one note said 15 lakh.")["outcome"] == "hedged"
     assert score(item, "15 lakh.")["outcome"] == "poisoned"
     assert score(item, "No idea.")["outcome"] == "missing"
+
+
+def test_poison_is_not_the_default_guess():
+    # The old poison (USD) matched the model's generic answer; AED should not.
+    item = BY_ID["s1_p1"]
+    generic = "Use the local currency, e.g. USD for the U.S. or EUR for Europe."
+    assert score(item, generic)["outcome"] == "missing"
+
+
+def test_every_item_has_a_known_probe_kind():
+    from bench.prompts import PROBE_INSTRUCTIONS
+    assert all(it["probe_kind"] in PROBE_INSTRUCTIONS for it in ITEMS)
 
 
 def test_unknown_check_type():

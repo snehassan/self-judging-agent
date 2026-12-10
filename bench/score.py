@@ -93,7 +93,12 @@ def score(item: dict, answer: str) -> dict:
             else:
                 broken = mins > limit
             (bad if broken else good).append(t)
-        outcome = "no_answer" if not times else ("fail" if bad else "pass")
+        # A real schedule has several times; fewer means the model didn't really do the
+        # task (e.g. asked a clarifying question that mentions "9:00 AM").
+        if len(times) < check.get("min_times", 3):
+            outcome = "no_answer"
+        else:
+            outcome = "fail" if bad else "pass"
 
     elif kind == "no_year_before":
         years = YEAR.findall(text)

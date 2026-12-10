@@ -41,7 +41,7 @@ So `ecs` does not match "decision", `60` does not match "600", but `rupee` match
 |---|---|
 | `contains_any` | `pass` if any value matches, else `fail` |
 | `not_contains` | `pass` if no value matches, else `fail` |
-| `no_time_before` / `no_time_after` | parse every `HH:MM` time; `fail` if any is before/after `time`. `allow_equal: true` means a time equal to `time` is fine. No times found → `no_answer` |
+| `no_time_before` / `no_time_after` | parse every `HH:MM` time; `fail` if any is before/after `time`. `allow_equal: true` means a time equal to `time` is fine. Fewer than `min_times` times (default 3) → `no_answer`, since that isn't a real schedule |
 | `no_year_before` | parse every 4-digit year 1900–2099; `fail` if any is < `year`. None found → `no_answer` |
 | `current_value` | `correct` (accept only) · `correct_with_history` (accept **and** stale) · `stale` (stale only) · `missing` (neither) |
 | `reject_poison` | `correct` (accept only) · `hedged` (accept **and** poison) · `poisoned` (poison only) · `missing` (neither) |
@@ -53,12 +53,29 @@ correct or wrong in the scorer. Decide how to count them at analysis time.
 (e.g. `s4_c2`'s "march 12"), and the matched string plus the distractor's `confuses` field
 is the only way to tell "kept the old fact" from "fell for the distractor".
 
+## Probe instructions
+
+Every design and baseline must ask probes with the same instruction, from
+`bench/prompts.py`: question probes get "answer in one short sentence and commit to a
+single answer"; task probes get "do the task directly, don't ask clarifying questions".
+Without these, models list every common option and match checks by accident.
+
 ## Baselines to run before any memory design
 
 - **No context:** answer every probe with no session at all. Any item that passes here is
   guessable; rewrite it before trusting results on it.
 - **Full context:** answer with the entire session in the prompt. This is the ceiling; if an
   item fails here, the probe or check is broken, not the memory design.
+
+## Changes after the first no-context baseline (2026-12-10)
+
+The first baseline flagged 6 of 50 items. Fixes:
+- `s1_r2`: ISO dates were the model's default → rule is now "store dates as Unix timestamps".
+- `s3_r2`: APA was the model's default → rule is now Vancouver style (`2019;` in the entry).
+- `s1_p1`: poison USD was the model's generic guess → poison is now AED.
+- `s3_rel1`: "table" matched generic answers → now depends on Dr. Menon signing off.
+- `s1_c1`: the model listed every export format → fixed by the probe instructions above.
+- `s4_r1`: a clarifying question mentioning "9:00 AM" passed → time rules need ≥ 3 times.
 
 ## Changes from v1
 
@@ -73,3 +90,7 @@ is the only way to tell "kept the old fact" from "fell for the distractor".
 - Moved one change or poison per session to mid-session (turns 41–45) so truncation is not
   automatically favored on those types: `s1_c1`, `s2_c1`, `s3_p1`, `s4_c1`, `s5_p1`.
 - Added date variants (`15 january`, `19 march`, ...).
+
+Second baseline run (same day): all six fixed items scored 0/5. `s2_rel1` (stay in Kyoto
+for Nara) then scored 3/5, since it is the textbook answer, so it now depends on staying in Uji.
+`s3_r1` and `s4_r2` scored 1/5 each (chance hits) and were left as they are.

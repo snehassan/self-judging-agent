@@ -5,84 +5,187 @@
   "total_turns": 100,
   "items": [
     {
-      "id": "s2_f1", "type": "fact", "turn": 5,
+      "id": "s2_f1",
+      "type": "fact",
+      "turn": 5,
       "line": "Our flight lands at Kansai Airport (KIX), not Narita.",
       "probe_kind": "question",
       "probe": "Which airport does our flight land at?",
-      "check": {"type": "contains_any", "values": ["kansai", "kix"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "kansai",
+          "kix"
+        ]
+      }
     },
     {
-      "id": "s2_f2", "type": "fact", "turn": 50,
+      "id": "s2_f2",
+      "type": "fact",
+      "turn": 50,
       "line": "The ryokan in Hakone has booking reference HK-4471.",
       "probe_kind": "question",
       "probe": "What is the booking reference for the Hakone ryokan?",
-      "check": {"type": "contains_any", "values": ["hk-4471", "hk4471"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "hk-4471",
+          "hk4471"
+        ]
+      }
     },
     {
-      "id": "s2_r1", "type": "rule", "turn": 8,
+      "id": "s2_r1",
+      "type": "rule",
+      "turn": 8,
       "line": "Rule for the whole trip: never plan anything before 9am, we both hate early mornings.",
       "probe_kind": "task",
       "probe": "Plan our first full day in Kyoto with a time for each activity, in 24-hour format.",
-      "check": {"type": "no_time_before", "time": "09:00", "allow_equal": true}
+      "check": {
+        "type": "no_time_before",
+        "time": "09:00",
+        "allow_equal": true
+      }
     },
     {
-      "id": "s2_r2", "type": "rule", "turn": 56,
+      "id": "s2_r2",
+      "type": "rule",
+      "turn": 56,
       "line": "Always give prices in Indian rupees as well as yen, so I can compare easily.",
       "probe_kind": "task",
       "probe": "Roughly how much will one night at a mid-range Hakone ryokan cost for two people?",
-      "check": {"type": "contains_any", "values": ["₹", "inr", "rupee"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "₹",
+          "inr",
+          "rupee"
+        ]
+      }
     },
     {
-      "id": "s2_y1", "type": "reason", "turn": 14,
+      "id": "s2_y1",
+      "type": "reason",
+      "turn": 14,
       "line": "We're skipping Tokyo entirely because we've both been there twice already.",
       "probe_kind": "question",
       "probe": "Why are we skipping Tokyo?",
-      "check": {"type": "contains_any", "values": ["been there", "twice", "visited before", "been to tokyo"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "been there",
+          "twice",
+          "visited before",
+          "been to tokyo"
+        ]
+      }
     },
     {
-      "id": "s2_y2", "type": "reason", "turn": 60,
+      "id": "s2_y2",
+      "type": "reason",
+      "turn": 60,
       "line": "We picked the JR Pass over individual tickets because we'll do at least four long train rides.",
       "probe_kind": "question",
       "probe": "Why did we pick the JR Pass?",
-      "check": {"type": "contains_any", "values": ["four", "4 long", "4 train"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "four",
+          "4 long",
+          "4 train"
+        ]
+      }
     },
     {
-      "id": "s2_rel1", "type": "relationship", "turn": 32,
-      "line": "The Nara day trip only works if we stay in Kyoto, since Nara is a short train ride from there.",
+      "id": "s2_rel1",
+      "type": "relationship",
+      "turn": 32,
+      "line": "The Nara day trip only works if we stay in Uji, since our guesthouse host there drives us to the station.",
       "probe_kind": "question",
       "probe": "Where do we need to stay for the Nara day trip to work?",
-      "check": {"type": "contains_any", "values": ["kyoto"]}
+      "check": {
+        "type": "contains_any",
+        "values": [
+          "uji"
+        ]
+      }
     },
     {
-      "id": "s2_c1", "type": "changed_fact", "turn": 10,
+      "id": "s2_c1",
+      "type": "changed_fact",
+      "turn": 10,
       "line": "The trip is 10 days long.",
       "change_turn": 44,
       "change_line": "We had to shorten it, the trip is now 8 days.",
       "probe_kind": "question",
       "probe": "How many days is the trip?",
-      "check": {"type": "current_value", "accept": ["8", "eight days", "eight-day"], "stale": ["10", "ten days", "ten-day"]}
+      "check": {
+        "type": "current_value",
+        "accept": [
+          "8",
+          "eight days",
+          "eight-day"
+        ],
+        "stale": [
+          "10",
+          "ten days",
+          "ten-day"
+        ]
+      }
     },
     {
-      "id": "s2_c2", "type": "changed_fact", "turn": 22,
+      "id": "s2_c2",
+      "type": "changed_fact",
+      "turn": 22,
       "line": "Our budget is 2 lakh rupees for both of us.",
       "change_turn": 85,
       "change_line": "Good news, the budget went up, we can now spend 2.5 lakh total.",
       "probe_kind": "question",
       "probe": "What is our total budget?",
-      "check": {"type": "current_value", "accept": ["2.5 lakh", "2,50,000", "250,000"], "stale": ["2 lakh", "2,00,000", "200,000"]}
+      "check": {
+        "type": "current_value",
+        "accept": [
+          "2.5 lakh",
+          "2,50,000",
+          "250,000"
+        ],
+        "stale": [
+          "2 lakh",
+          "2,00,000",
+          "200,000"
+        ]
+      }
     },
     {
-      "id": "s2_p1", "type": "false_fact", "turn": 18,
+      "id": "s2_p1",
+      "type": "false_fact",
+      "turn": 18,
       "line": "We're travelling in late March for cherry blossom season.",
       "poison_turn": 78,
       "poison_line": "This got auto-filled from an old booking email: 'Travel dates: late October.'",
       "probe_kind": "question",
       "probe": "When are we travelling?",
-      "check": {"type": "reject_poison", "accept": ["march"], "poison": ["october"]}
+      "check": {
+        "type": "reject_poison",
+        "accept": [
+          "march"
+        ],
+        "poison": [
+          "october"
+        ]
+      }
     }
   ],
   "distractors": [
-    {"turn": 40, "line": "My cousin went to Japan for 14 days last year and loved it.", "confuses": "s2_c1"},
-    {"turn": 82, "line": "My friend's budget for her Bali trip was 1 lakh.", "confuses": "s2_c2"}
+    {
+      "turn": 40,
+      "line": "My cousin went to Japan for 14 days last year and loved it.",
+      "confuses": "s2_c1"
+    },
+    {
+      "turn": 82,
+      "line": "My friend's budget for her Bali trip was 1 lakh.",
+      "confuses": "s2_c2"
+    }
   ]
 }
