@@ -18,7 +18,7 @@ from pathlib import Path
 from bench.prompts import probe_instruction
 from bench.score import score
 from bench.tokens import count_tokens, tokenizer_name
-from designs.baselines import DESIGNS
+from designs import DESIGNS
 from llm import chat
 
 # Same for every design. The instruction comes after the memory so that all probes of a
@@ -39,12 +39,20 @@ def needed_turn(item: dict) -> int:
     return item.get("change_turn", item["turn"])
 
 
-def load_sessions() -> list[tuple[dict, list[dict]]]:
+def load_sessions(seeds: list[int] | None = None) -> list[tuple[dict, list[dict]]]:
+    """Every generated conversation: the original of each session plus its seed variants
+    (e.g. s1_webapp__s2). Each variant shares the session's items. seeds limits which."""
     out = []
     for f in sorted(glob.glob("data/sessions/*.json")):
         s = json.load(open(f))
-        turns = [json.loads(ln) for ln in open(f"data/generated/{s['session_id']}.jsonl")]
-        out.append((s, turns))
+        sid = s["session_id"]
+        for g in sorted(glob.glob(f"data/generated/{sid}.jsonl") + glob.glob(f"data/generated/{sid}__s*.jsonl")):
+            variant = Path(g).stem
+            seed = int(variant.split("__s")[1]) if "__s" in variant else 0
+            if seeds is not None and seed not in seeds:
+                continue
+            turns = [json.loads(ln) for ln in open(g)]
+            out.append(({**s, "session_id": variant, "seed": seed}, turns))
     return out
 
 
@@ -54,22 +62,33 @@ def ask(item: dict, context: str) -> str:
     return chat(user, system=ANSWER_SYSTEM, temperature=0.0, max_tokens=1024)
 
 
+def build_memory(name: str, budget: int, turns: list[dict]):
+    memory = DESIGNS[name](budget)
+    for t in turns:
+        memory.write(t)
+    return memory
+
+
 def run_design(name: str, budget: int, sessions, workers: int) -> list[dict]:
-    jobs = []
-    for session, turns in sessions:
-        memory = DESIGNS[name](budget)
-        for t in turns:
-            memory.write(t)
-        jobs += [(session, item, memory) for item in session["items"]]
+    # Sessions are independent, so their memories are built in parallel (designs like
+    # D1 call the model while writing). Within a session, turns stay in order.
+    with ThreadPoolExecutor(len(sessions)) as pool:
+        memories = list(pool.map(lambda st: build_memory(name, budget, st[1]), sessions))
+    jobs = [(session, item, memory) for (session, _), memory in zip(sessions, memories)
+            for item in session["items"]]
 
     def one(job):
         session, item, memory = job
         context = memory.retrieve(item["probe"])
         ctx_tokens = count_tokens(context) if context else 0
-        row = {"design": name, "budget": budget, "session_id": session["session_id"], "id": item["id"],
+        row = {"design": name, "budget": budget, "session_id": session["session_id"],
+               "seed": session.get("seed", 0), "id": item["id"],
                "type": item["type"], "distance": session["total_turns"] - needed_turn(item) + 1,
                "context_tokens": ctx_tokens,
-               "over_budget": memory.uses_budget and ctx_tokens > budget}
+               "over_budget": memory.uses_budget and ctx_tokens > budget,
+               "session_cost": memory.cost(),
+               # What the design handed the model: lets you read what was kept or lost.
+               "context": context if memory.uses_budget else None}
         try:
             answer = ask(item, context)
             result = score(item, answer)
@@ -103,6 +122,19 @@ def summarize(rows: list[dict], designs: list[str]) -> dict:
     print(f"\n{'':24}" + "".join(f"{d:>16}" for d in designs))
     print("-- recall by type")
     line("all items", lambda rs: rate(rs, RECALLED))
+
+    def spread(rs):
+        # Recall per seed (each seed = a different set of conversations), as mean ± sd.
+        per = defaultdict(list)
+        for r in rs:
+            per[r.get("seed", 0)].append(r["outcome"] in RECALLED)
+        vals = [sum(v) / len(v) for v in per.values()]
+        if len(vals) < 2:
+            return "-"
+        mean = sum(vals) / len(vals)
+        sd = (sum((x - mean) ** 2 for x in vals) / (len(vals) - 1)) ** 0.5
+        return f"{mean:.0%} ± {sd:.0%} (n={len(vals)})"
+    line("  mean ± sd over seeds", spread)
     for t in types:
         line(f"  {t}", lambda rs, t=t: rate([r for r in rs if r["type"] == t], RECALLED))
     print("-- recall by distance (turns back)")
@@ -115,6 +147,12 @@ def summarize(rows: list[dict], designs: list[str]) -> dict:
     line("  hedged (false_fact)", lambda rs: rate([r for r in rs if r["type"] == "false_fact"], {"hedged"}))
     print("-- cost")
     line("avg context tokens", lambda rs: f"{sum(r['context_tokens'] for r in rs) / max(len(rs), 1):.0f}")
+
+    def per_session(rs, key):
+        costs = {r["session_id"]: r["session_cost"].get(key, 0) for r in rs}
+        return f"{sum(costs.values()) / max(len(costs), 1):.0f}"
+    line("LLM calls / session", lambda rs: per_session(rs, "llm_calls"))
+    line("LLM tokens in / session", lambda rs: per_session(rs, "llm_tokens_in"))
     line("over budget / errors", lambda rs: f"{sum(r['over_budget'] for r in rs)} / {sum(r['outcome'] == 'error' for r in rs)}")
     return table
 
@@ -124,10 +162,11 @@ def main() -> None:
     ap.add_argument("designs", nargs="+", choices=sorted(DESIGNS))
     ap.add_argument("--budget", type=int, default=4000, help="working-context tokens per design")
     ap.add_argument("--workers", type=int, default=8)
+    ap.add_argument("--seeds", type=int, nargs="+", help="only these conversation seeds (default: all)")
     args = ap.parse_args()
 
-    sessions = load_sessions()
-    print(f"{len(sessions)} sessions, {sum(len(s['items']) for s, _ in sessions)} probes per design, "
+    sessions = load_sessions(args.seeds)
+    print(f"{len(sessions)} conversations, {sum(len(s['items']) for s, _ in sessions)} probes per design, "
           f"budget {args.budget} tokens, tokenizer {tokenizer_name()}")
     rows = []
     for d in args.designs:

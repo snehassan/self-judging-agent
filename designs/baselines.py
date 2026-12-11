@@ -56,5 +56,3 @@ class Truncation(Memory):
     def retrieve(self, probe: str) -> str:
         return "\n\n".join(text for text, _ in self.turns)
 
-
-DESIGNS = {cls.name: cls for cls in (NoMemory, FullContext, Truncation)}

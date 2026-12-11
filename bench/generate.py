@@ -223,8 +223,23 @@ def gen_turn(session, outline, turn, history, planted, seed, force=False, ban=fr
 
 # ---------- one session ----------
 
+def variant_id(session_id: str, seed: int) -> str:
+    """Generated file name for a session and seed: seed 0 is the original ('s1_webapp'),
+    other seeds are extra conversations around the same planted items ('s1_webapp__s2')."""
+    return session_id if seed == 0 else f"{session_id}__s{seed}"
+
+
+def base_id(variant: str) -> str:
+    return variant.split("__")[0]
+
+
+def generated_variants() -> list[str]:
+    return [Path(f).stem for f in sorted(glob.glob("data/generated/*.jsonl"))]
+
+
 def generate_session(session_id: str, base_seed: int = 0, log=print) -> dict:
     session = json.load(open(f"data/sessions/{session_id}.json"))
+    variant = variant_id(session_id, base_seed)
     total = session["total_turns"]
     planted = planted_by_turn(session)
     t0 = time.time()
@@ -250,17 +265,17 @@ def generate_session(session_id: str, base_seed: int = 0, log=print) -> dict:
         stats["forced_lines"] += forced
         turns.append(record)
         if turn % 10 == 0:
-            log(f"[{session_id}] turn {turn}/{total} ({time.time() - t0:.0f}s)")
+            log(f"[{variant}] turn {turn}/{total} ({time.time() - t0:.0f}s)")
 
     out_dir = Path("data/generated")
     out_dir.mkdir(parents=True, exist_ok=True)
-    with (out_dir / f"{session_id}.jsonl").open("w") as f:
+    with (out_dir / f"{variant}.jsonl").open("w") as f:
         for r in turns:
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
 
     words = sum(len(r["user"].split()) + len(r["assistant"].split()) for r in turns)
     meta = {
-        "session_id": session_id, "base_seed": base_seed, "outline": outline,
+        "session_id": variant, "base_session": session_id, "base_seed": base_seed, "outline": outline,
         "settings": {"generator_version": 5, "consistency_notes": True,
                      "history_turns": HISTORY_TURNS, "max_attempts": MAX_ATTEMPTS,
                      "temperature": TEMPERATURE, "user_system": USER_SYSTEM,
@@ -270,7 +285,7 @@ def generate_session(session_id: str, base_seed: int = 0, log=print) -> dict:
         "leaks_kept": stats["leaks_kept"], "seconds": round(time.time() - t0),
         "created": time.strftime("%Y-%m-%d %H:%M:%S"),
     }
-    json.dump(meta, (out_dir / f"{session_id}.meta.json").open("w"), indent=2, ensure_ascii=False)
+    json.dump(meta, (out_dir / f"{variant}.meta.json").open("w"), indent=2, ensure_ascii=False)
     return meta
 
 
@@ -287,15 +302,15 @@ def turn_leaks(record: dict, session: dict) -> list[str]:
 
 
 def scan_session(session_id: str) -> dict[int, list[str]]:
-    """Re-check a generated session against the current leak_terms: turn -> leaks."""
-    session = json.load(open(f"data/sessions/{session_id}.json"))
+    """Re-check a generated session (or seed variant) against the current leak_terms: turn -> leaks."""
+    session = json.load(open(f"data/sessions/{base_id(session_id)}.json"))
     rows = [json.loads(ln) for ln in open(f"data/generated/{session_id}.jsonl")]
     return {r["turn"]: lk for r in rows if (lk := turn_leaks(r, session))}
 
 
 def redo_turns(session_id: str, redo: list[int], seed: int) -> dict:
     """Regenerate specific turns in place (e.g. ones a scan flagged), keeping the rest."""
-    session = json.load(open(f"data/sessions/{session_id}.json"))
+    session = json.load(open(f"data/sessions/{base_id(session_id)}.json"))
     gen_path = Path(f"data/generated/{session_id}.jsonl")
     meta_path = Path(f"data/generated/{session_id}.meta.json")
     rows = [json.loads(ln) for ln in gen_path.open()]
@@ -326,9 +341,10 @@ def redo_turns(session_id: str, redo: list[int], seed: int) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("sessions", nargs="*", help="session ids, e.g. s1_webapp")
-    ap.add_argument("--all", action="store_true")
+    ap.add_argument("sessions", nargs="*", help="session ids, e.g. s1_webapp (or a variant like s1_webapp__s2 for --scan/--redo)")
+    ap.add_argument("--all", action="store_true", help="all sessions (with --scan: all generated files, variants included)")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--seeds", type=int, nargs="+", help="generate one variant per seed, e.g. --seeds 1 2 3")
     ap.add_argument("--scan", action="store_true", help="re-check generated sessions for leaks; no model needed")
     ap.add_argument("--redo", type=int, nargs="+", metavar="TURN", help="regenerate these turns of ONE session")
     args = ap.parse_args()
@@ -338,7 +354,7 @@ def main() -> None:
         ap.error("give session ids or --all")
 
     if args.scan:
-        for sid in ids:
+        for sid in (generated_variants() if args.all else ids):
             leaks = scan_session(sid)
             print(f"{sid}: {len(leaks)} turns with leaks" + "".join(f"\n  turn {t}: {lk}" for t, lk in leaks.items()))
         return
@@ -349,8 +365,9 @@ def main() -> None:
             print(f"turn {turn}: {'clean' if not leaks else leaks}")
         return
 
-    with ThreadPoolExecutor(len(ids)) as pool:
-        metas = list(pool.map(lambda s: generate_session(s, args.seed), ids))
+    jobs = [(sid, seed) for seed in (args.seeds or [args.seed]) for sid in ids]
+    with ThreadPoolExecutor(len(jobs)) as pool:
+        metas = list(pool.map(lambda j: generate_session(*j), jobs))
     for m in metas:
         print(f"{m['session_id']}: {m['words']} words (~{m['approx_tokens']} tokens), "
               f"{m['turn_attempts']} turn attempts, {len(m['forced_lines'])} forced lines, "

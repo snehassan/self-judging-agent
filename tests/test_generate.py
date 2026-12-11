@@ -94,3 +94,10 @@ def test_banned_terms():
     s = next(v for k, v in SESSIONS.items() if "s5_churn" in k)
     assert banned_terms(s, ["s5_c2:lambda"]) == {"lambda", "ecs"}
     assert banned_terms(s, []) == set()
+
+
+def test_variant_ids():
+    from bench.generate import base_id, variant_id
+    assert variant_id("s1_webapp", 0) == "s1_webapp"
+    assert variant_id("s1_webapp", 2) == "s1_webapp__s2"
+    assert base_id("s1_webapp__s2") == "s1_webapp" and base_id("s1_webapp") == "s1_webapp"
