@@ -34,28 +34,37 @@ by debating with other models) keeps more of what matters. The full plan is in
 
 ## Results so far
 
-Qwen3-8B (AWQ) via vLLM, 5 conversations, 50 probes per design, 4,000-token memory budget.
+Qwen3-8B (AWQ) via vLLM, 4,000-token memory budget. There are 20 conversations: the 5
+scenarios, each generated with 4 different seeds. That gives 200 probes per design. The ±
+is the standard deviation across the 4 seeds.
 
 | Design | What it keeps | Recall | Fooled by the lie |
 |---|---|---|---|
 | No memory | nothing (floor) | 0% | 0% |
-| D0 | most recent turns only | 22% | 60% |
-| D1 | running summary + recent turns | 40% | 20% |
-| Full context | whole conversation (ceiling) | 74% | 40% |
+| D0 | most recent turns only | 26% ± 4 | 45% |
+| D1 | running summary + recent turns | 39% ± 2 | 40% |
+| Full context | whole conversation (ceiling) | 72% ± 3 | 40% |
 
-- **The bench works as intended:** D0 recalls 100% of items from the last 25 turns and
-  close to 0% of older ones.
-- **Summarizing (D1) keeps *what*, loses *why*:** facts 60%, rules 50%, but reasons 10% and
-  relationships 0%. The summaries read like a progress log, and each rewrite pushes out
-  older details.
-- **Keeping only recent turns is easy to fool:** D0 keeps the late lie and drops the earlier
-  truth.
-- **The ceiling is 74%, not 100%:** even with the whole conversation, this model ignores
+Recall by item type:
+
+| Type | D0 | D1 | Full |
+|---|---|---|---|
+| Facts | 8% | 38% | 98% |
+| Rules followed | 18% | 32% | 48% |
+| Reasons | 18% | 22% | 60% |
+| Relationships | 5% | 15% | 60% |
+| Changed facts (new value) | 72% | 80% | 92% |
+
+- **The bench separates the designs clearly:** 0% < 26% < 39% < 72%, with small spread
+  across seeds. D0 recalls 100% of items from the last 25 turns and 6% of items 51–75
+  turns back.
+- **Summarizing (D1) keeps *what*, loses *why*:** it lifts facts from 8% to 38% and rules
+  from 18% to 32%. Reasons barely move (18% → 22%) and relationships stay low (15%). The
+  summaries read like a progress log, and each rewrite pushes out older details.
+- **Neither design resists the planted lie:** D0, D1 and even full context believe it about
+  40–45% of the time. This is the gap a self-judging memory should close.
+- **The ceiling is 72%, not 100%:** even with the whole conversation, this model ignores
   some rules and accepts some lies.
-
-These numbers come from 5–10 probes per type, so they are indicative. A run on 20
-conversations (3 extra generated conversations per scenario) is in progress, to add
-uncertainty ranges.
 
 ## Next steps
 
