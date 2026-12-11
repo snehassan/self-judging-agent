@@ -10,21 +10,92 @@
     "Write the methodology section, explaining how the literature was reviewed.",
     "Develop the body by summarizing and synthesizing key findings from the studies.",
     "Analyze conflicting findings and discuss limitations of existing research.",
-    "Create the conclusion, highlighting implications for future research and practice.",
-    "Format references using APA style and ensure all citations are properly included."
+    "Create a discussion section that connects findings to broader psychological theories.",
+    "Format the conclusion and prepare references using APA style."
   ],
   "settings": {
+    "generator_version": 3,
+    "consistency_notes": true,
     "history_turns": 4,
-    "max_attempts": 4,
+    "max_attempts": 6,
     "temperature": 0.8,
     "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
     "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
   },
-  "words": 9571,
-  "approx_tokens": 12920,
-  "turn_attempts": 100,
+  "words": 11492,
+  "approx_tokens": 15514,
+  "turn_attempts": 142,
   "forced_lines": [],
-  "leaks_kept": {},
-  "seconds": 455,
-  "created": "2026-12-10 14:36:50"
+  "leaks_kept": {
+    "16": [
+      "s3_y1:14-17"
+    ]
+  },
+  "seconds": 813,
+  "created": "2026-12-10 16:18:49",
+  "redone": [
+    {
+      "turns": [
+        92,
+        93,
+        94,
+        100
+      ],
+      "seed": 11,
+      "at": "2026-12-10 16:42:26"
+    },
+    {
+      "turns": [
+        92,
+        93,
+        94
+      ],
+      "seed": 12,
+      "at": "2026-12-10 16:44:01"
+    },
+    {
+      "turns": [
+        92,
+        93,
+        94
+      ],
+      "seed": 13,
+      "at": "2026-12-10 16:45:25"
+    },
+    {
+      "turns": [
+        92,
+        93,
+        94
+      ],
+      "seed": 11,
+      "at": "2026-12-10 16:56:43"
+    },
+    {
+      "turns": [
+        16,
+        45,
+        64,
+        86
+      ],
+      "seed": 11,
+      "at": "2026-12-10 17:07:20"
+    },
+    {
+      "turns": [
+        16,
+        64,
+        86
+      ],
+      "seed": 12,
+      "at": "2026-12-10 17:08:28"
+    },
+    {
+      "turns": [
+        16
+      ],
+      "seed": 13,
+      "at": "2026-12-10 17:09:00"
+    }
+  ]
 }

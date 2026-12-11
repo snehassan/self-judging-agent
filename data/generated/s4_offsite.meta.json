@@ -14,17 +14,68 @@
     "Finalize all plans and send out pre-event materials."
   ],
   "settings": {
+    "generator_version": 3,
+    "consistency_notes": true,
     "history_turns": 4,
-    "max_attempts": 4,
+    "max_attempts": 6,
     "temperature": 0.8,
     "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
     "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
   },
-  "words": 10300,
-  "approx_tokens": 13905,
-  "turn_attempts": 101,
+  "words": 7844,
+  "approx_tokens": 10589,
+  "turn_attempts": 165,
   "forced_lines": [],
   "leaks_kept": {},
-  "seconds": 564,
-  "created": "2026-12-10 14:38:38"
+  "seconds": 561,
+  "created": "2026-12-10 16:14:37",
+  "redone": [
+    {
+      "turns": [
+        82,
+        83,
+        84,
+        85,
+        87,
+        88
+      ],
+      "seed": 11,
+      "at": "2026-12-10 16:46:34"
+    },
+    {
+      "turns": [
+        82,
+        83,
+        84,
+        85
+      ],
+      "seed": 12,
+      "at": "2026-12-10 16:47:21"
+    },
+    {
+      "turns": [
+        82,
+        83,
+        85
+      ],
+      "seed": 13,
+      "at": "2026-12-10 16:47:41"
+    },
+    {
+      "turns": [
+        11,
+        41,
+        82
+      ],
+      "seed": 11,
+      "at": "2026-12-10 17:09:48"
+    },
+    {
+      "turns": [
+        11
+      ],
+      "seed": 12,
+      "at": "2026-12-10 17:09:55"
+    }
+  ]
 }

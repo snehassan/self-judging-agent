@@ -14,17 +14,99 @@
     "Monitoring and maintenance of the model for long-term performance."
   ],
   "settings": {
+    "generator_version": 3,
+    "consistency_notes": true,
     "history_turns": 4,
-    "max_attempts": 4,
+    "max_attempts": 6,
     "temperature": 0.8,
     "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
     "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
   },
-  "words": 7212,
-  "approx_tokens": 9736,
-  "turn_attempts": 100,
+  "words": 7602,
+  "approx_tokens": 10262,
+  "turn_attempts": 189,
   "forced_lines": [],
   "leaks_kept": {},
-  "seconds": 356,
-  "created": "2026-12-10 14:35:11"
+  "seconds": 628,
+  "created": "2026-12-10 16:15:44",
+  "redone": [
+    {
+      "turns": [
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        70,
+        71,
+        72,
+        86,
+        87
+      ],
+      "seed": 11,
+      "at": "2026-12-10 16:50:01"
+    },
+    {
+      "turns": [
+        58,
+        59,
+        60,
+        70,
+        72
+      ],
+      "seed": 12,
+      "at": "2026-12-10 16:51:22"
+    },
+    {
+      "turns": [
+        58,
+        59,
+        70,
+        72
+      ],
+      "seed": 13,
+      "at": "2026-12-10 16:52:27"
+    },
+    {
+      "turns": [
+        58,
+        59,
+        70,
+        72
+      ],
+      "seed": 11,
+      "at": "2026-12-10 16:57:17"
+    },
+    {
+      "turns": [
+        59
+      ],
+      "seed": 12,
+      "at": "2026-12-10 16:57:39"
+    },
+    {
+      "turns": [
+        59
+      ],
+      "seed": 13,
+      "at": "2026-12-10 16:57:59"
+    },
+    {
+      "turns": [
+        43,
+        59
+      ],
+      "seed": 11,
+      "at": "2026-12-10 17:10:22"
+    },
+    {
+      "turns": [
+        59
+      ],
+      "seed": 12,
+      "at": "2026-12-10 17:10:31"
+    }
+  ]
 }

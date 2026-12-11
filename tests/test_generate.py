@@ -3,7 +3,8 @@ import json
 
 import pytest
 
-from bench.generate import clean_user_text, find_leaks, phase_for, place_line, planted_by_turn
+from bench.generate import (clean_user_text, consistency_notes, find_leaks, phase_for, place_line,
+                            planted_by_turn)
 from bench.score import match, normalize
 
 SESSIONS = {f: json.load(open(f)) for f in sorted(glob.glob("data/sessions/*.json"))}
@@ -33,9 +34,19 @@ def test_planted_by_turn_covers_everything(path):
 
 def test_find_leaks():
     items = [{"id": "a", "leak_terms": ["8742"]}, {"id": "b", "leak_terms": ["pandas"]}]
-    assert find_leaks("Use port 8742 and pandas.", items, set()) == ["a:8742", "b:pandas"]
-    assert find_leaks("Use port 8742.", items, {"a"}) == []
-    assert find_leaks("Port 87420.", items, set()) == []
+    assert find_leaks("Use port 8742 and pandas.", items) == ["a:8742", "b:pandas"]
+    assert find_leaks("Use port 8742.", items, {"8742"}) == []
+    assert find_leaks("Port 87420.", items) == []
+
+
+def test_planted_turn_allows_only_terms_in_the_planted_line():
+    from bench.generate import allowed_terms_for
+    s = next(v for k, v in SESSIONS.items() if "s1_webapp" in k)
+    poison = [("s1_p1:poison", "Here's an auto-generated note I found in an old project template: 'Client currency: AED. Confirmed.'")]
+    allowed = allowed_terms_for(poison, s["items"])
+    assert "aed" in allowed and "inr" not in allowed
+    # The reply restating the truth at the poison turn is a leak.
+    assert find_leaks("Noted, but we use INR.", s["items"], allowed) == ["s1_p1:inr"]
 
 
 def test_phase_for_spreads_turns_over_outline():
@@ -61,5 +72,25 @@ def test_one_planted_line_per_turn():
         assert all(len(v) == 1 for v in planted_by_turn(s).values())
 
 
+def test_consistency_notes():
+    s = next(v for k, v in SESSIONS.items() if "s4_offsite" in k)
+    early = consistency_notes(s, 3)
+    assert "Lakeview" not in early                      # not planted yet
+    assert "What is the offsite venue?" in early        # but the slot is protected
+    mid = consistency_notes(s, 50)
+    assert "Lakeview" in mid and "60 people" not in mid and "72 people" in mid  # updated at 41
+    assert "March 12 to 14" in mid                      # changes only at 84
+    late = consistency_notes(s, 90)
+    assert "March 19 to 21" in late and "March 12 to 14" not in late
+    assert "15 lakh" not in late and "9 lakh" in late   # never the poison
+
+
 def test_clean_user_text():
     assert clean_user_text('User: "Can you help with the API?"') == "Can you help with the API?"
+
+
+def test_banned_terms():
+    from bench.generate import banned_terms
+    s = next(v for k, v in SESSIONS.items() if "s5_churn" in k)
+    assert banned_terms(s, ["s5_c2:lambda"]) == {"lambda", "ecs"}
+    assert banned_terms(s, []) == set()

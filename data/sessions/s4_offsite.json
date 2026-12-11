@@ -149,8 +149,10 @@
         ]
       },
       "leak_terms": [
-        "72 people",
+        "72",
         "60 people",
+        "60 attendees",
+        "60 employees",
         "headcount of"
       ]
     },

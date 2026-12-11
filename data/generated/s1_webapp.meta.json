@@ -14,27 +14,70 @@
     "Review and refine the user experience and add final features."
   ],
   "settings": {
+    "generator_version": 3,
+    "consistency_notes": true,
     "history_turns": 4,
-    "max_attempts": 4,
+    "max_attempts": 6,
     "temperature": 0.8,
     "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
     "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
   },
-  "words": 8807,
-  "approx_tokens": 11889,
-  "turn_attempts": 108,
+  "words": 8038,
+  "approx_tokens": 10851,
+  "turn_attempts": 175,
   "forced_lines": [],
   "leaks_kept": {},
-  "seconds": 524,
-  "created": "2026-12-10 14:37:58",
+  "seconds": 646,
+  "created": "2026-12-10 16:16:02",
   "redone": [
     {
       "turns": [
-        32,
-        100
+        10,
+        11,
+        12,
+        52,
+        53,
+        60,
+        69,
+        93
       ],
-      "seed": 1,
-      "at": "2026-12-10 14:44:11"
+      "seed": 11,
+      "at": "2026-12-10 16:29:53"
+    },
+    {
+      "turns": [
+        10,
+        12,
+        52,
+        53,
+        60,
+        93
+      ],
+      "seed": 12,
+      "at": "2026-12-10 16:30:53"
+    },
+    {
+      "turns": [
+        52
+      ],
+      "seed": 13,
+      "at": "2026-12-10 16:31:20"
+    },
+    {
+      "turns": [
+        52
+      ],
+      "seed": 11,
+      "at": "2026-12-10 16:54:37"
+    },
+    {
+      "turns": [
+        12,
+        77,
+        80
+      ],
+      "seed": 11,
+      "at": "2026-12-10 17:03:06"
     }
   ]
 }

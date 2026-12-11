@@ -29,7 +29,7 @@ from llm import chat, chat_messages
 
 HISTORY_TURNS = 4      # recent turns the generator sees
 N_PHASES = 10          # outline granularity
-MAX_ATTEMPTS = 4       # per turn, before keeping a leaking turn and logging it
+MAX_ATTEMPTS = 6       # per turn, before keeping a leaking turn and logging it
 TEMPERATURE = 0.8
 
 USER_SYSTEM = (
@@ -80,13 +80,49 @@ def phase_for(turn: int, total: int, outline: list[str]) -> str:
     return outline[min((turn - 1) * len(outline) // total, len(outline) - 1)]
 
 
+# ---------- consistency ----------
+
+def consistency_notes(session: dict, turn: int) -> str:
+    """What the generator must stay consistent with at this turn, without restating it.
+
+    - Settled facts: planted lines before this turn (the updated value once a change has
+      happened; never the poison). Without these, the generator fills the same slots with
+      its own values, e.g. a different venue in 20 turns, which contradicts the plant.
+    - Slots: the probe questions. The generator must never answer them itself, before or
+      after the real value is planted. Only questions are listed, never values.
+    """
+    settled = []
+    for it in session["items"]:
+        if it["turn"] >= turn:
+            continue
+        changed = it.get("change_turn") and it["change_turn"] < turn
+        settled.append(it["change_line"] if changed else it["line"])
+    slots = [it["probe"] for it in session["items"] if it["probe_kind"] == "question"]
+
+    parts = []
+    if settled:
+        parts.append("Facts already settled earlier in this conversation. Stay consistent with them, "
+                     "but never repeat, quote, or refer to them:\n" + "\n".join(f"- {s}" for s in settled))
+    parts.append("These details are covered at other points in the conversation, not here. Never state, "
+                 "decide, or make up an answer to any of them:\n" + "\n".join(f"- {q}" for q in slots))
+    return "\n\n".join(parts)
+
+
 # ---------- leak detection ----------
 
-def find_leaks(text: str, items: list[dict], allowed_ids: set[str]) -> list[str]:
-    """Return 'item_id:term' for every leak term of a non-allowed item found in text."""
+def find_leaks(text: str, items: list[dict], allowed_terms: set[str] = frozenset()) -> list[str]:
+    """Return 'item_id:term' for every leak term found in text, except allowed terms."""
     norm = normalize(text)
-    return [f"{it['id']}:{term}" for it in items if it["id"] not in allowed_ids
-            for term in it.get("leak_terms", []) if match(term.lower(), norm)]
+    return [f"{it['id']}:{term}" for it in items for term in it.get("leak_terms", [])
+            if term not in allowed_terms and match(term.lower(), norm)]
+
+
+def allowed_terms_for(planted: list[tuple[str, str]], items: list[dict]) -> set[str]:
+    """On a planted turn, only terms that appear in the planted sentence itself may be
+    echoed. So at a poison turn the reply can't restate the truth ("but we use INR"),
+    and at a distractor turn it can't name the real value."""
+    lines = normalize(" ".join(line for _, line in planted))
+    return {t for it in items for t in it.get("leak_terms", []) if match(t.lower(), lines)}
 
 
 # ---------- one turn ----------
@@ -118,17 +154,27 @@ def place_line(user: str, line: str) -> tuple[str, bool]:
     return user, False
 
 
-def gen_turn(session, outline, turn, history, planted, seed, force=False):
+def banned_terms(session: dict, leaks: list[str]) -> set[str]:
+    """All leak terms of the items named in leaks ("item_id:term"), to ban on the next attempt."""
+    ids = {lk.split(":")[0] for lk in leaks}
+    return {t for it in session["items"] if it["id"] in ids for t in it["leak_terms"]}
+
+
+def gen_turn(session, outline, turn, history, planted, seed, force=False, ban=frozenset()):
     """Generate one turn. Returns (record, forced_lines, missing_lines, leaks).
-    With force=True a line the model failed to place is appended verbatim."""
+    With force=True a line the model failed to place is appended verbatim. `ban` lists
+    words that leaked on earlier attempts; both roles are told not to use them."""
     assert len(planted) <= 1, f"turn {turn}: one planted line per turn is supported"
     line = planted[0][1] if planted else None
-    # Labels look like "s1_c1", "s1_c1:change" or "distractor2:s1_c1"; every part is allowed,
-    # so an echo of a distractor doesn't count as leaking the item it imitates.
-    allowed = {part for label, _ in planted for part in label.split(":")}
+    allowed = allowed_terms_for(planted, session["items"])
+    notes = consistency_notes(session, turn)
+    if ban:
+        notes += ("\n\nDo not use any of these words or phrases anywhere in this message: "
+                  + ", ".join(f'"{t}"' for t in sorted(ban)) + ".")
     parts = [
         f"Overall task: {session['task']}",
         f"Current phase (turn {turn} of {session['total_turns']}): {phase_for(turn, session['total_turns'], outline)}",
+        notes,
         f"Recent conversation:\n{render_history(history)}",
     ]
     if line:
@@ -160,7 +206,7 @@ def gen_turn(session, outline, turn, history, planted, seed, force=False):
     if missing:  # this attempt will be retried; skip the assistant call
         return {"turn": turn, "user": user, "assistant": "", "planted": []}, forced, missing, []
 
-    messages = [{"role": "system", "content": ASSISTANT_SYSTEM}]
+    messages = [{"role": "system", "content": f"{ASSISTANT_SYSTEM}\n\n{notes}"}]
     for h in history:
         messages += [{"role": "user", "content": h["user"]}, {"role": "assistant", "content": h["assistant"]}]
     messages.append({"role": "user", "content": user})
@@ -189,14 +235,16 @@ def generate_session(session_id: str, base_seed: int = 0, log=print) -> dict:
         # Planted turns are left out of the generator's view, so later turns can't
         # echo a fact that was just planted.
         history = [r for r in turns if not r["planted"]][-HISTORY_TURNS:]
+        ban: set[str] = set()
         for attempt in range(MAX_ATTEMPTS):
             seed = base_seed * 100_000 + turn * 100 + attempt * 2
             last = attempt == MAX_ATTEMPTS - 1
             record, forced, missing, leaks = gen_turn(
-                session, outline, turn, history, planted.get(turn, []), seed, force=last)
+                session, outline, turn, history, planted.get(turn, []), seed, force=last, ban=frozenset(ban))
             stats["attempts"] += 1
             if not leaks and not missing:
                 break
+            ban |= banned_terms(session, leaks)
         if leaks:
             stats["leaks_kept"][turn] = leaks
         stats["forced_lines"] += forced
@@ -213,7 +261,8 @@ def generate_session(session_id: str, base_seed: int = 0, log=print) -> dict:
     words = sum(len(r["user"].split()) + len(r["assistant"].split()) for r in turns)
     meta = {
         "session_id": session_id, "base_seed": base_seed, "outline": outline,
-        "settings": {"history_turns": HISTORY_TURNS, "max_attempts": MAX_ATTEMPTS,
+        "settings": {"generator_version": 5, "consistency_notes": True,
+                     "history_turns": HISTORY_TURNS, "max_attempts": MAX_ATTEMPTS,
                      "temperature": TEMPERATURE, "user_system": USER_SYSTEM,
                      "assistant_system": ASSISTANT_SYSTEM},
         "words": words, "approx_tokens": int(words * 1.35),
@@ -230,7 +279,7 @@ def generate_session(session_id: str, base_seed: int = 0, log=print) -> dict:
 def turn_leaks(record: dict, session: dict) -> list[str]:
     """Leaks in an already-generated turn, with the same allowances as during generation."""
     planted = planted_by_turn(session).get(record["turn"], [])
-    allowed = {part for label, _ in planted for part in label.split(":")}
+    allowed = allowed_terms_for(planted, session["items"])
     user_rest = record["user"]
     for _, line in planted:
         user_rest = user_rest.replace(line, " ")
@@ -255,12 +304,14 @@ def redo_turns(session_id: str, redo: list[int], seed: int) -> dict:
     results = {}
     for turn in sorted(redo):
         history = [r for r in rows[:turn - 1] if not r["planted"]][-HISTORY_TURNS:]
+        ban = banned_terms(session, turn_leaks(rows[turn - 1], session))  # what leaked last time
         for attempt in range(MAX_ATTEMPTS):
             s = seed * 100_000 + turn * 100 + 50 + attempt * 2
-            record, _, missing, leaks = gen_turn(session, meta["outline"], turn, history,
-                                                 planted.get(turn, []), s, force=attempt == MAX_ATTEMPTS - 1)
+            record, _, missing, leaks = gen_turn(session, meta["outline"], turn, history, planted.get(turn, []),
+                                                 s, force=attempt == MAX_ATTEMPTS - 1, ban=frozenset(ban))
             if not leaks and not missing:
                 break
+            ban |= banned_terms(session, leaks)
         rows[turn - 1] = record
         results[turn] = leaks
     with gen_path.open("w") as f:
