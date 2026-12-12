@@ -39,17 +39,27 @@ def needed_turn(item: dict) -> int:
     return item.get("change_turn", item["turn"])
 
 
-def load_sessions(seeds: list[int] | None = None) -> list[tuple[dict, list[dict]]]:
-    """Every generated conversation: the original of each session plus its seed variants
-    (e.g. s1_webapp__s2). Each variant shares the session's items. seeds limits which."""
+# The bench is seeds 0-3 of every session. Higher seeds (e.g. s1_webapp__s5) are extra
+# conversations generated as fine-tuning data (train/) and must never be evaluated on.
+BENCH_SEEDS = (0, 1, 2, 3)
+
+
+def load_sessions(seeds: list[int] | None = None,
+                  sessions: list[str] | None = None) -> list[tuple[dict, list[dict]]]:
+    """The bench conversations: the original of each session plus its seed variants
+    (e.g. s1_webapp__s2). Each variant shares the session's items. seeds limits which
+    (default BENCH_SEEDS); sessions limits to these session ids (e.g. s4_offsite)."""
+    seeds = BENCH_SEEDS if seeds is None else seeds
     out = []
     for f in sorted(glob.glob("data/sessions/*.json")):
         s = json.load(open(f))
         sid = s["session_id"]
+        if sessions and sid not in sessions:
+            continue
         for g in sorted(glob.glob(f"data/generated/{sid}.jsonl") + glob.glob(f"data/generated/{sid}__s*.jsonl")):
             variant = Path(g).stem
             seed = int(variant.split("__s")[1]) if "__s" in variant else 0
-            if seeds is not None and seed not in seeds:
+            if seed not in seeds:
                 continue
             turns = [json.loads(ln) for ln in open(g)]
             out.append(({**s, "session_id": variant, "seed": seed}, turns))
@@ -117,7 +127,8 @@ def run_design(name: str, budget: int, sessions, workers: int) -> tuple[list[dic
 
     with ThreadPoolExecutor(workers) as pool:
         rows = list(pool.map(one, jobs))
-    memlogs = [{"design": name, "session_id": s["session_id"], "cost": m.cost(), "log": getattr(m, "log", None)}
+    memlogs = [{"design": name, "session_id": s["session_id"], "cost": m.cost(), "log": getattr(m, "log", None),
+                "debate": getattr(m, "debate_log", None), "prune": getattr(m, "prune_log", None)}
                for (s, _), m in zip(sessions, memories)]
     return rows, memlogs
 
@@ -187,11 +198,12 @@ def main() -> None:
     ap.add_argument("--budget", type=int, default=4000, help="working-context tokens per design")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--seeds", type=int, nargs="+", help="only these conversation seeds (default: all)")
+    ap.add_argument("--sessions", nargs="+", help="only these sessions, e.g. s4_offsite s5_churn_ml (held-out test)")
     ap.add_argument("--include", nargs="+", default=[], metavar="ROWS_JSONL",
                     help="add designs from earlier runs to the table instead of rerunning them")
     args = ap.parse_args()
 
-    sessions = load_sessions(args.seeds)
+    sessions = load_sessions(args.seeds, args.sessions)
     print(f"{len(sessions)} conversations, {sum(len(s['items']) for s, _ in sessions)} probes per design, "
           f"budget {args.budget} tokens, tokenizer {tokenizer_name()}")
     rows, memlogs = [], []

@@ -106,6 +106,8 @@ def norm_key(key: str) -> str:
 
 class JudgedStoreMemory(Memory):
     name = "d2"
+    judge_batch = 8  # proposals per judge call; long batches cut verdicts off at max_tokens
+    keep_turn_tags = False  # True: a pruned entry's '(turn N)' tag sets its turn (merged/renamed keys)
 
     def __init__(self, budget_tokens: int, store_share: float = 0.25, fold_share: float = 0.15,
                  propose: Callable[[str, str], str] | None = None,
@@ -121,6 +123,7 @@ class JudgedStoreMemory(Memory):
         self.recent: list[tuple[dict, str, int]] = []  # (turn, text, tokens)
         self.recent_tokens = 0
         self.log: list[dict] = []           # every judged proposal, for analysis / fine-tuning
+        self.prune_log: list[dict] = []     # every pruning step: before / kept / dropped
         self.compactions = 0
 
     # ---- interface ----
@@ -145,9 +148,12 @@ class JudgedStoreMemory(Memory):
         turns_text = "\n\n".join(f"[turn {t['turn']}] {render_turn(t)}" for t in leaving)
         store_text = self.render_store()
         ops = parse_ops(self.propose(store_text, turns_text))
+        verdicts = []
+        for start in range(0, len(ops), self.judge_batch):
+            chunk = ops[start:start + self.judge_batch]
+            proposals = "\n".join(f"{i}. {op}: {k}" + (f" = {v}" if v else "") for i, (op, k, v) in enumerate(chunk, 1))
+            verdicts += parse_verdicts(self.judge(store_text, turns_text, proposals), len(chunk))
         if ops:
-            proposals = "\n".join(f"{i}. {op}: {k}" + (f" = {v}" if v else "") for i, (op, k, v) in enumerate(ops, 1))
-            verdicts = parse_verdicts(self.judge(store_text, turns_text, proposals), len(ops))
             for (op, key, value), (keep, reason) in zip(ops, verdicts):
                 self.log.append({"turns": [t["turn"] for t in leaving], "op": op, "key": key,
                                  "value": value, "keep": keep, "reason": reason})
@@ -208,14 +214,31 @@ class JudgedStoreMemory(Memory):
             m = ENTRY_LINE.match(line)
             if m:
                 key = m.group(1).strip()
+                tag = re.search(r"\(turn (\d+)\)\s*$", m.group(2))
                 value = re.sub(r"\s*\(turn \d+\)\s*$", "", m.group(2)).strip()
                 old = self.entries.get(norm_key(key))
-                pruned[norm_key(key)] = {"key": key, "value": value, "turn": old["turn"] if old else 0}
+                turn = old["turn"] if old else 0
+                if self.keep_turn_tags and tag:
+                    turn = int(tag.group(1))
+                pruned[norm_key(key)] = {"key": key, "value": value, "turn": turn}
+        before = {k: dict(e) for k, e in self.entries.items()}
         if pruned:
             self.entries = pruned
+        after_model = set(self.entries)
+        fallback = []
         while self.entries and self._store_tokens() > self.store_budget:
             oldest = min(self.entries, key=lambda k: self.entries[k]["turn"])
+            fallback.append(dict(self.entries[oldest]))
             del self.entries[oldest]
+        # What the pruning step removed and how: the training data for a learned deleter.
+        self.prune_log.append({
+            "compaction": self.compactions,
+            "before": list(before.values()),
+            "kept": list(self.entries.values()),
+            "dropped_by_model": [e for k, e in before.items() if k not in after_model],
+            "new_by_model": [dict(pruned[k]) for k in after_model if k not in before] if pruned else [],
+            "dropped_oldest_fallback": fallback,
+            "model_output_parsed": bool(pruned)})
 
     # ---- model calls ----
 
