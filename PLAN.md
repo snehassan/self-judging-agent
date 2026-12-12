@@ -77,3 +77,12 @@ Trigger-policy ablations on the best design: debate on every write / triage (che
 - Serving: vLLM, OpenAI-compatible (`scripts/serve_cluster.sh`); `llm.py` switches between local Ollama and the cluster.
 - Debaters need different families on 24 GB cards, e.g. Qwen3-8B, Llama-3.1-8B, Gemma-3-12B (4-bit), one per GPU.
 - Fine-tuning: LoRA on a 7–8B model fits on one 24 GB GPU (QLoRA if memory is tight).
+
+## Pending
+
+- **Rerun with D3** (one go, same server): `python -m bench.evaluate none d0 full d1 d2 d2s d3 --budget 4000`.
+  The poisons in s1/s2/s4 moved on 2026-12-12 (see data/README.md), so earlier D0/D1/D2/D2s
+  poison numbers are provisional. Read the new `poisoned | poison in memory` line: only
+  poisons that went through compaction test the memory judge.
+- Judge output limit: D2s left ~12% of verdicts unparsed (long batches hit `max_tokens`) and
+  kept them by default. Raise the limit or judge in smaller batches before D3.

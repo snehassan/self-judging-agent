@@ -97,3 +97,13 @@ def test_d1_compacts_in_batches_not_every_turn():
     for n in range(1, 101):
         m.write(turn(n, size=5))
     assert 5 < m.compactions < 60
+
+
+def test_poison_location():
+    from bench.evaluate import poison_location
+    item = {"type": "false_fact", "check": {"poison": ["aed"]}}
+    assert poison_location(item, "Summary:\n- currency = AED\n\nRecent conversation:\nhi") == "memory"
+    assert poison_location(item, "Summary:\n- x\n\nRecent conversation:\nuse AED") == "recent"
+    assert poison_location(item, "turn 1: we said AED") == "recent"          # D0 / full: all verbatim
+    assert poison_location(item, "nothing here") == "absent"
+    assert poison_location({"type": "fact"}, "AED") is None

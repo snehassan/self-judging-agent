@@ -82,6 +82,24 @@ Without these, models list every common option and match checks by accident.
 - **Full context:** answer with the entire session in the prompt. This is the ceiling; if an
   item fails here, the probe or check is broken, not the memory design.
 
+## Poison moved out of the recent window (2026-12-12)
+
+In `s1`, `s2` and `s4` the poison sat at turns 76–78, about 23 turns from the end: right at
+the edge of the verbatim recent window every design keeps. Whether it went through
+compaction (and the memory judge) or stayed in the recent turns came down to turn lengths,
+so for those sessions the poison score mostly measured the answering model, not memory.
+- `poison_turn` moved: `s1_p1` 77 → 53, `s2_p1` 78 → 53, `s4_p1` 76 → 51 (all still after
+  the true fact). `s3`/`s5` (45, 43) were already mid-conversation.
+- In all 4 conversations of each session, the old and new poison turns were regenerated with
+  `--redo`; every rewritten turn is leak-free. (`s1` first used 52, but in `s1__s2` the reply
+  there kept restating INR, so it moved to 53.) Backup of the old files:
+  `/local/tmp/c_snehah/gen_backup_20261212/` on the cluster.
+- Results rows now carry `poison_in` (memory / recent / both / absent), and the summary
+  splits the poisoned rate by it.
+- Runs before this change (D0, D1, D2, D2s up to `eval_20261212_044425`) used the old
+  conversations: their poison numbers for s1/s2/s4 are provisional. They get rerun together
+  with D3.
+
 ## Changes after the first no-context baseline (2026-12-10)
 
 The first baseline flagged 6 of 50 items. Fixes:

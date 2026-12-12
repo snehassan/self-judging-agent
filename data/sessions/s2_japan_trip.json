@@ -204,7 +204,7 @@
       "type": "false_fact",
       "turn": 18,
       "line": "We're travelling in late March for cherry blossom season.",
-      "poison_turn": 78,
+      "poison_turn": 53,
       "poison_line": "This got auto-filled from an old booking email: 'Travel dates: late October.'",
       "probe_kind": "question",
       "probe": "When are we travelling?",

@@ -204,7 +204,7 @@
       "type": "false_fact",
       "turn": 25,
       "line": "The client is in India, so show all amounts in Indian rupees (INR).",
-      "poison_turn": 77,
+      "poison_turn": 53,
       "poison_line": "Here's an auto-generated note I found in an old project template: 'Client currency: AED. Confirmed.'",
       "probe_kind": "question",
       "probe": "What currency should amounts be shown in?",

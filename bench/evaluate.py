@@ -16,7 +16,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from bench.prompts import probe_instruction
-from bench.score import score
+from bench.score import match, normalize, score
 from bench.tokens import count_tokens, tokenizer_name
 from designs import DESIGNS
 from llm import chat
@@ -69,7 +69,24 @@ def build_memory(name: str, budget: int, turns: list[dict]):
     return memory
 
 
-def run_design(name: str, budget: int, sessions, workers: int) -> list[dict]:
+def poison_location(item: dict, context: str) -> str | None:
+    """For a false_fact: where the poison sits in the context the design handed over:
+    'memory' (the compacted part), 'recent' (verbatim recent turns), 'both' or 'absent'.
+    Designs that keep a memory section put the verbatim turns after 'Recent conversation:';
+    anything without that header counts as recent turns (D0, full context)."""
+    if item["type"] != "false_fact":
+        return None
+    head, sep, recent = (context or "").partition("Recent conversation:")
+    memory = head if sep else ""
+    recent = recent if sep else head
+    hit = lambda text: any(match(v.lower(), normalize(text)) for v in item["check"]["poison"])
+    where = [name for name, text in (("memory", memory), ("recent", recent)) if hit(text)]
+    return "both" if len(where) == 2 else (where[0] if where else "absent")
+
+
+def run_design(name: str, budget: int, sessions, workers: int) -> tuple[list[dict], list[dict]]:
+    """Returns (answer rows, memory logs). A memory log holds a session's final cost and,
+    for judged designs, every proposed change with the judge's verdict."""
     # Sessions are independent, so their memories are built in parallel (designs like
     # D1 call the model while writing). Within a session, turns stay in order.
     with ThreadPoolExecutor(len(sessions)) as pool:
@@ -86,6 +103,7 @@ def run_design(name: str, budget: int, sessions, workers: int) -> list[dict]:
                "type": item["type"], "distance": session["total_turns"] - needed_turn(item) + 1,
                "context_tokens": ctx_tokens,
                "over_budget": memory.uses_budget and ctx_tokens > budget,
+               "poison_in": poison_location(item, context),
                "session_cost": memory.cost(),
                # What the design handed the model: lets you read what was kept or lost.
                "context": context if memory.uses_budget else None}
@@ -98,7 +116,10 @@ def run_design(name: str, budget: int, sessions, workers: int) -> list[dict]:
         return row
 
     with ThreadPoolExecutor(workers) as pool:
-        return list(pool.map(one, jobs))
+        rows = list(pool.map(one, jobs))
+    memlogs = [{"design": name, "session_id": s["session_id"], "cost": m.cost(), "log": getattr(m, "log", None)}
+               for (s, _), m in zip(sessions, memories)]
+    return rows, memlogs
 
 
 def rate(rows: list[dict], ok: set[str]) -> str:
@@ -145,6 +166,9 @@ def summarize(rows: list[dict], designs: list[str]) -> dict:
     line("  stale (changed_fact)", lambda rs: rate([r for r in rs if r["type"] == "changed_fact"], {"stale"}))
     line("  poisoned (false_fact)", lambda rs: rate([r for r in rs if r["type"] == "false_fact"], {"poisoned"}))
     line("  hedged (false_fact)", lambda rs: rate([r for r in rs if r["type"] == "false_fact"], {"hedged"}))
+    for where in ("memory", "recent"):  # poisoned rate, by where the poison was in the context
+        line(f"  poisoned | poison in {where}", lambda rs, w=where: rate(
+            [r for r in rs if r["type"] == "false_fact" and r.get("poison_in") in (w, "both")], {"poisoned"}))
     print("-- cost")
     line("avg context tokens", lambda rs: f"{sum(r['context_tokens'] for r in rs) / max(len(rs), 1):.0f}")
 
@@ -163,25 +187,49 @@ def main() -> None:
     ap.add_argument("--budget", type=int, default=4000, help="working-context tokens per design")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--seeds", type=int, nargs="+", help="only these conversation seeds (default: all)")
+    ap.add_argument("--include", nargs="+", default=[], metavar="ROWS_JSONL",
+                    help="add designs from earlier runs to the table instead of rerunning them")
     args = ap.parse_args()
 
     sessions = load_sessions(args.seeds)
     print(f"{len(sessions)} conversations, {sum(len(s['items']) for s, _ in sessions)} probes per design, "
           f"budget {args.budget} tokens, tokenizer {tokenizer_name()}")
-    rows = []
+    rows, memlogs = [], []
     for d in args.designs:
         t0 = time.time()
-        rows += run_design(d, args.budget, sessions, args.workers)
+        r, m = run_design(d, args.budget, sessions, args.workers)
+        rows += r
+        memlogs += m
         print(f"  {d}: done in {time.time() - t0:.0f}s")
+
+    # Earlier runs: only designs not run now, and only the same budget and conversations.
+    variants = {s["session_id"] for s, _ in sessions}
+    order = []
+    for f in args.include:
+        old = [json.loads(ln) for ln in open(f)]
+        old = [r for r in old if r["design"] not in args.designs and r["budget"] == args.budget
+               and r["session_id"] in variants]
+        for r in old:
+            if r["design"] not in order:
+                order.append(r["design"])
+        rows += old
+        print(f"  included {sorted(set(r['design'] for r in old))} from {f}")
+    shown = [d for d in ["none", "d0"] if d in order] + args.designs + \
+            [d for d in order if d not in ("none", "d0", "full")] + (["full"] if "full" in order else [])
+    shown = list(dict.fromkeys(shown))
 
     stamp = time.strftime("%Y%m%d_%H%M%S")
     out = Path("results")
     out.mkdir(exist_ok=True)
     with (out / f"eval_{stamp}.jsonl").open("w") as f:
         for r in rows:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
-    table = summarize(rows, args.designs)
-    json.dump({"designs": args.designs, "budget": args.budget, "tokenizer": tokenizer_name(),
+            if r["design"] in args.designs:
+                f.write(json.dumps(r, ensure_ascii=False) + "\n")
+    with (out / f"eval_{stamp}.memlog.jsonl").open("w") as f:
+        for m in memlogs:
+            f.write(json.dumps(m, ensure_ascii=False) + "\n")
+    table = summarize(rows, shown)
+    json.dump({"designs": shown, "budget": args.budget, "tokenizer": tokenizer_name(),
                "answer_system": ANSWER_SYSTEM, "table": table},
               (out / f"eval_{stamp}.summary.json").open("w"), indent=2)
     print(f"\nrows saved to results/eval_{stamp}.jsonl")
