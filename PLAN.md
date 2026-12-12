@@ -65,11 +65,52 @@ Trigger-policy ablations on the best design: debate on every write / triage (che
 
 ## Build order
 
-1. [ ] Session generator + probe set + scorer
-2. [ ] Harness with D0 and D1 (D0 should fail on distant facts; that shows the bench works)
-3. [ ] D2 → D3 → D4 → D5
+1. [x] Session generator + probe set + scorer
+2. [x] Harness with D0 and D1 (D0 should fail on distant facts; that shows the bench works)
+3. [x] D2 → D2s → D3 (see findings) → D2r → D5a/D5 → D4 (revised order below)
 4. [ ] Trigger ablations
-5. [ ] Fine-tuning
+5. [ ] Fine-tuning (started: memory writer, see revised Phase 3)
+
+## Findings so far (2026-12-12)
+
+20 conversations × 10 probes, 4,000-token budget, Qwen3-8B. Recall: D0 24%, D1 40%, D2 31%,
+D2s 31%, D3 32%, full context 72%.
+
+- **Judging is not the bottleneck.** Loss attribution (`python -m bench.attribute`) on D2s:
+  of 138 missed probes, 84 were *never proposed* to memory, 28 were saved and later dropped,
+  25 were in context but answered wrong, 1 was rejected by the judge. D3 is the same (88/22/27/0).
+- **D2's judge never judged:** with the D2 prompt Qwen echoed the proposals; 93% of verdicts
+  were missing and defaulted to keep. D2s (structured prompt) is the real self-judge result:
+  9% rejected, 3 of 4 proposed poisons kept.
+- **Debate (D3) ≈ majority vote:** judges disagreed on 36% of proposals, but in 607 of 630
+  2-1 splits the majority held. Llama rejects 35% (often weak reasons), Qwen/Gemma ~10%.
+  3× the calls of D2s for no gain.
+- **Judges catch a poison only when the truth is already in memory.** With nothing stored to
+  contradict it, all three kept "Client currency: AED. Confirmed." All three label a relayed
+  note as "the user directly; reliable": a shared blind spot debate can't fix.
+- The writer saves *what* (dates, settings) but rarely *why* or *what depends on what*;
+  progress notes crowd the store and pruning drops older facts.
+
+## Revised order (2026-12-12)
+
+The lever is what gets *written*, not how it is judged. Debate becomes an add-on tested at
+the end, on top of the best writer.
+
+1. **D2r** (running): D2s with a proposer that saves reasons and dependencies and a pruner
+   that drops progress notes first. Prompt-only version of D4's idea.
+2. **Fine-tuned writer** (in progress): LoRA Qwen3-4B on teacher examples from s1-s3,
+   tested on held-out s4/s5 against the same model untrained (D2r-4b) and D2r (8B).
+3. **D5a**: recent turns + an archive of every raw turn searched (BM25) with the question.
+   No writer at all, so it is immune to "never proposed". A baseline any writer must beat.
+4. **D5**: layered memory. Core (decisions, constraints, reasons; protected), working
+   (progress, current tasks; dropped first), and the D5a archive.
+5. **D4**: structured entries with required fields (value, because, depends_on, source),
+   single strict judge. `source` targets the relayed-note blind spot.
+6. **Debate on the best design**: same design with one judge vs. debate. The fair test of
+   the original hypothesis, once memory reliably holds the truth to check against.
+
+Bench gaps to fix along the way: 1 poison per session is too few to compare poison
+filtering (the poison reached memory 2-5 times per design); add 3-4 per session.
 
 ## Infrastructure
 
