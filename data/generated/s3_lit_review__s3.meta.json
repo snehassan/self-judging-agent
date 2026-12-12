@@ -1,0 +1,67 @@
+{
+  "session_id": "s3_lit_review__s3",
+  "base_session": "s3_lit_review",
+  "base_seed": 3,
+  "outline": [
+    "Define the research question and scope of the literature review.",
+    "Identify key databases and search strategies for relevant studies.",
+    "Locate and evaluate primary sources on screen time and sleep patterns.",
+    "Organize studies by themes such as duration, content, and age groups.",
+    "Draft the introduction, explaining the importance of the topic.",
+    "Write the methodology section, outlining how the literature was reviewed.",
+    "Summarize key findings from empirical studies on screen time and sleep.",
+    "Discuss theoretical frameworks and gaps in current research.",
+    "Prepare the conclusion, highlighting implications for future research.",
+    "Format references and ensure proper citation style for academic use."
+  ],
+  "settings": {
+    "generator_version": 5,
+    "consistency_notes": true,
+    "history_turns": 4,
+    "max_attempts": 6,
+    "temperature": 0.8,
+    "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
+    "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
+  },
+  "words": 9476,
+  "approx_tokens": 12792,
+  "turn_attempts": 163,
+  "forced_lines": [],
+  "leaks_kept": {
+    "92": [
+      "s3_r1:2015 or later",
+      "s3_r2:vancouver"
+    ]
+  },
+  "seconds": 1354,
+  "created": "2026-12-11 17:50:29",
+  "redone": [
+    {
+      "turns": [
+        61,
+        62,
+        64,
+        92,
+        93,
+        94
+      ],
+      "seed": 11,
+      "at": "2026-12-11 18:21:07"
+    },
+    {
+      "turns": [
+        64,
+        92
+      ],
+      "seed": 12,
+      "at": "2026-12-11 18:21:45"
+    },
+    {
+      "turns": [
+        92
+      ],
+      "seed": 13,
+      "at": "2026-12-11 18:22:13"
+    }
+  ]
+}

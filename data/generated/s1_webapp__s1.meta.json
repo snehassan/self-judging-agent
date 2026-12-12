@@ -1,0 +1,66 @@
+{
+  "session_id": "s1_webapp__s1",
+  "base_session": "s1_webapp",
+  "base_seed": 1,
+  "outline": [
+    "Define project scope and core features.",
+    "Set up the development environment and backend framework.",
+    "Design the database schema and model classes.",
+    "Implement user authentication and session management.",
+    "Develop expense tracking functionality with CRUD operations.",
+    "Add filtering, sorting, and reporting features.",
+    "Integrate frontend with backend using APIs.",
+    "Implement user interface for data input and display.",
+    "Test and debug core functionality across browsers and devices.",
+    "Deploy and monitor the app with error logging and performance improvements."
+  ],
+  "settings": {
+    "generator_version": 5,
+    "consistency_notes": true,
+    "history_turns": 4,
+    "max_attempts": 6,
+    "temperature": 0.8,
+    "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
+    "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
+  },
+  "words": 9088,
+  "approx_tokens": 12268,
+  "turn_attempts": 168,
+  "forced_lines": [],
+  "leaks_kept": {
+    "12": [
+      "s1_r1:pandas",
+      "s1_c1:csv export"
+    ]
+  },
+  "seconds": 1354,
+  "created": "2026-12-11 17:50:29",
+  "redone": [
+    {
+      "turns": [
+        12,
+        14,
+        16,
+        19,
+        22
+      ],
+      "seed": 11,
+      "at": "2026-12-11 18:21:07"
+    },
+    {
+      "turns": [
+        12,
+        19
+      ],
+      "seed": 12,
+      "at": "2026-12-11 18:21:53"
+    },
+    {
+      "turns": [
+        12
+      ],
+      "seed": 13,
+      "at": "2026-12-11 18:41:01"
+    }
+  ]
+}
