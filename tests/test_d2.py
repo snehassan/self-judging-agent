@@ -123,3 +123,18 @@ def test_d2_logs_pruning_steps():
     assert [e["key"] for e in p["kept"]] == ["a"]
     assert sorted(e["key"] for e in p["dropped_by_model"]) == ["b", "c"]
     assert p["dropped_oldest_fallback"] == [] and p["model_output_parsed"]
+
+
+def test_prune_log_survives_fallback_deleting_a_new_entry():
+    # The pruner renames entries (new keys, turn 0) but stays over budget, so the fallback
+    # deletes the new entries: logging must not look them up afterwards.
+    m = JudgedStoreMemory(40, propose=lambda s, t: "ADD: a = 1 2 3 4\nADD: b = 5 6 7 8",
+                          judge=lambda s, t, p: "1: KEEP\n2: KEEP",
+                          prune=lambda s, w: "- x = 1 2 3 4\n- y = 5 6 7 8", count=words)
+    m.store_budget = 7
+    m.recent = [({"turn": 1, "user": "x", "assistant": "y"}, "x y", 40)]
+    m.recent_tokens = 40
+    m.compact()
+    p = m.prune_log[0]
+    assert {e["key"] for e in p["new_by_model"]} == {"x", "y"}
+    assert len(p["dropped_oldest_fallback"]) >= 1

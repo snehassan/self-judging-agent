@@ -1,0 +1,60 @@
+{
+  "session_id": "s3_lit_review__s8",
+  "base_session": "s3_lit_review",
+  "base_seed": 8,
+  "outline": [
+    "Define the research question and scope of the literature review.",
+    "Identify key databases and search strategies for relevant studies.",
+    "Locate and evaluate primary research articles on screen time and sleep.",
+    "Organize studies by themes such as duration, content, and age groups.",
+    "Draft the introduction, outlining the importance of the topic.",
+    "Write the methodology section, explaining how the literature was reviewed.",
+    "Develop the body of the review, summarizing key findings and trends.",
+    "Analyze contradictions, gaps, and limitations in existing research.",
+    "Prepare the conclusion, highlighting implications for future research.",
+    "Format citations and references using APA style for academic integrity."
+  ],
+  "settings": {
+    "generator_version": 5,
+    "consistency_notes": true,
+    "history_turns": 4,
+    "max_attempts": 6,
+    "temperature": 0.8,
+    "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
+    "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
+  },
+  "words": 8152,
+  "approx_tokens": 11005,
+  "turn_attempts": 150,
+  "forced_lines": [],
+  "leaks_kept": {
+    "64": [
+      "s3_y2:word limit"
+    ]
+  },
+  "seconds": 2906,
+  "created": "2026-12-12 10:40:54",
+  "redone": [
+    {
+      "turns": [
+        64
+      ],
+      "seed": 11,
+      "at": "2026-12-12 11:49:16"
+    },
+    {
+      "turns": [
+        64
+      ],
+      "seed": 12,
+      "at": "2026-12-12 11:50:05"
+    },
+    {
+      "turns": [
+        64
+      ],
+      "seed": 13,
+      "at": "2026-12-12 11:50:46"
+    }
+  ]
+}

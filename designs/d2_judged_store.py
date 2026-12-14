@@ -214,17 +214,19 @@ class JudgedStoreMemory(Memory):
             m = ENTRY_LINE.match(line)
             if m:
                 key = m.group(1).strip()
-                tag = re.search(r"\(turn (\d+)\)\s*$", m.group(2))
-                value = re.sub(r"\s*\(turn \d+\)\s*$", "", m.group(2)).strip()
+                # Strip every '(turn N)' tag (the pruner sometimes repeats them), keep the latest.
+                tags = [int(t) for t in re.findall(r"\(turn (\d+)\)", m.group(2))]
+                value = re.sub(r"\s*\(turn \d+\)", "", m.group(2)).strip()
                 old = self.entries.get(norm_key(key))
                 turn = old["turn"] if old else 0
-                if self.keep_turn_tags and tag:
-                    turn = int(tag.group(1))
+                if self.keep_turn_tags and tags:
+                    turn = max(tags)
                 pruned[norm_key(key)] = {"key": key, "value": value, "turn": turn}
         before = {k: dict(e) for k, e in self.entries.items()}
+        parsed = bool(pruned)  # record now: the fallback below deletes from this same dict
         if pruned:
             self.entries = pruned
-        after_model = set(self.entries)
+        after_model = {k: dict(e) for k, e in self.entries.items()}  # snapshot: the fallback deletes from it
         fallback = []
         while self.entries and self._store_tokens() > self.store_budget:
             oldest = min(self.entries, key=lambda k: self.entries[k]["turn"])
@@ -236,9 +238,9 @@ class JudgedStoreMemory(Memory):
             "before": list(before.values()),
             "kept": list(self.entries.values()),
             "dropped_by_model": [e for k, e in before.items() if k not in after_model],
-            "new_by_model": [dict(pruned[k]) for k in after_model if k not in before] if pruned else [],
+            "new_by_model": [e for k, e in after_model.items() if k not in before] if parsed else [],
             "dropped_oldest_fallback": fallback,
-            "model_output_parsed": bool(pruned)})
+            "model_output_parsed": parsed})
 
     # ---- model calls ----
 

@@ -1,0 +1,43 @@
+{
+  "session_id": "s3_lit_review__s6",
+  "base_session": "s3_lit_review",
+  "base_seed": 6,
+  "outline": [
+    "Define the scope of the literature review and identify key research questions.",
+    "Identify relevant databases and search strategies for finding credible studies.",
+    "Screen and select studies based on relevance, methodology, and publication date.",
+    "Organize selected studies into thematic categories or chronological order.",
+    "Draft an introduction that sets the context and presents the research problem.",
+    "Write the literature review body, summarizing and analyzing key findings.",
+    "Develop a discussion section that interprets the findings and identifies gaps.",
+    "Create a conclusion that summarizes key insights and suggests future research.",
+    "Format references using APA style and ensure all citations are accurate.",
+    "Revise and proofread the entire document for clarity, coherence, and academic tone."
+  ],
+  "settings": {
+    "generator_version": 5,
+    "consistency_notes": true,
+    "history_turns": 4,
+    "max_attempts": 6,
+    "temperature": 0.8,
+    "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
+    "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
+  },
+  "words": 8994,
+  "approx_tokens": 12141,
+  "turn_attempts": 137,
+  "forced_lines": [],
+  "leaks_kept": {},
+  "seconds": 2829,
+  "created": "2026-12-12 10:39:38",
+  "redone": [
+    {
+      "turns": [
+        69,
+        76
+      ],
+      "seed": 11,
+      "at": "2026-12-12 11:49:29"
+    }
+  ]
+}

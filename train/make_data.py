@@ -21,7 +21,7 @@ from pathlib import Path
 from bench.attribute import presence_terms
 from bench.generate import planted_by_turn
 from bench.score import match, normalize
-from designs.d2_judged_store import MEMORY_SYSTEM
+from designs.d2_judged_store import MEMORY_SYSTEM, norm_key, parse_ops
 from designs.d2r_reasons import PROPOSE_PROMPT_R, PRUNE_PROMPT_R, ReasonsJudgedStoreMemory
 
 TRAIN_SESSIONS = ("s1_webapp", "s2_japan_trip", "s3_lit_review")
@@ -39,6 +39,29 @@ PRUNE_NOTES = """
 Reviewer notes (privileged): these entries hold information the assistant will need later.
 Keep them (you may shorten their wording):
 {keep}"""
+
+
+TURN_TAG = re.compile(r"\s*\(turn \d+\)")
+NESTED = re.compile(r"\s*\([^()]*=[^()]*\)")  # e.g. "(constraint_pandas = ...)" pasted into a value
+
+
+def clean_ops(text: str, entries: dict, poison_terms: list[str]) -> str:
+    """Tidy the teacher's change lines into clean training targets: drop poisons, strip
+    '(turn N)' tags and pasted 'key = value' fragments, drop no-op re-adds of entries
+    already in memory with the same value."""
+    lines = []
+    for op, key, value in parse_ops(text):
+        value = NESTED.sub("", TURN_TAG.sub("", value)).strip()
+        line = f"{op}: {key}" + (f" = {value}" if op != "DELETE" else "")
+        if any(match(t, normalize(line)) for t in poison_terms):
+            continue
+        old = entries.get(norm_key(key))
+        if op != "DELETE" and old and normalize(old["value"]) == normalize(value):
+            continue
+        if op != "DELETE" and not value:
+            continue
+        lines.append(line)
+    return "\n".join(lines) or "NONE"
 
 
 class TeacherMemory(ReasonsJudgedStoreMemory):
@@ -66,7 +89,7 @@ class TeacherMemory(ReasonsJudgedStoreMemory):
             for label, line in self.planted.get(n, []):
                 if label.startswith("distractor"):
                     continue
-                (unreliable if label.endswith(":poison") else important).append(f"- (turn {n}) {line}")
+                (unreliable if label.endswith(":poison") else important).append(f"- {line}")
         notes = ""
         if important or unreliable:
             notes = PROPOSE_NOTES.format(
@@ -76,10 +99,7 @@ class TeacherMemory(ReasonsJudgedStoreMemory):
                             + "\n".join(unreliable) + "\n") if unreliable else "")
         student = PROPOSE_PROMPT_R.format(store=store, turns=turns)
         out = self.llm(student + notes, system=MEMORY_SYSTEM, max_tokens=800, temperature=0.0)
-        # Never teach a poison: drop any change line that carries a poison value.
-        lines = [ln for ln in out.splitlines()
-                 if not any(match(t, normalize(ln)) for t in self.poison_terms)]
-        out = "\n".join(lines).strip() or "NONE"
+        out = clean_ops(out, self.entries, self.poison_terms)
         self._record("propose", student, out)
         return out
 

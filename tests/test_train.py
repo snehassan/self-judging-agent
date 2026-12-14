@@ -45,3 +45,17 @@ def test_evaluate_excludes_training_seeds():
     assert BENCH_SEEDS == (0, 1, 2, 3)
     assert all(s.get("seed", 0) in BENCH_SEEDS for s, _ in load_sessions())
     assert {s["session_id"].split("__")[0] for s, _ in load_sessions(sessions=["s4_offsite"])} <= {"s4_offsite"}
+
+
+def test_clean_ops():
+    from train.make_data import clean_ops
+    entries = {"database file": {"key": "database file", "value": "data/expenses.db", "turn": 6}}
+    text = """ADD: database file = data/expenses.db (turn 6)
+ADD: export format = Excel .xlsx (turn 42) (constraint_pandas = never use pandas)
+ADD: currency = AED
+UPDATE: deadline = February 2 (turn 88)
+DELETE: old note
+some chatter"""
+    assert clean_ops(text, entries, ["aed"]).splitlines() == [
+        "ADD: export format = Excel .xlsx", "UPDATE: deadline = February 2", "DELETE: old note"]
+    assert clean_ops("ADD: database file = data/expenses.db", entries, []) == "NONE"

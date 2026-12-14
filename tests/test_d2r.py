@@ -31,3 +31,14 @@ def test_prompts_are_generic_and_formattable():
 
 def test_registered():
     assert DESIGNS["d2r"] is ReasonsJudgedStoreMemory
+
+
+def test_repeated_turn_tags_are_stripped_and_latest_kept():
+    m = ReasonsJudgedStoreMemory(40, propose=lambda s, t: "ADD: a = 1\nADD: b = 2",
+                                 judge=lambda s, t, p: "1: KEEP\n2: KEEP",
+                                 prune=lambda s, w: "- ab = 1 and 2 (turn 3) (turn 9) (turn 5)", count=words)
+    m.store_budget = 8
+    m.recent = [({"turn": 9, "user": "a 1 b 2", "assistant": "ok"}, "x", 40)]
+    m.recent_tokens = 40
+    m.compact()
+    assert m.entries["ab"]["value"] == "1 and 2" and m.entries["ab"]["turn"] == 9

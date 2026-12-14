@@ -7,7 +7,9 @@ Both serve an OpenAI-compatible API, so only the base URL and model name change.
 On the cluster, other model families (the D3 debaters) run as their own vLLM servers on
 other ports; chat_messages(model=...) routes to the right one (see CLUSTER_MODELS).
 """
+import itertools
 import os
+import threading
 
 from openai import OpenAI
 
@@ -26,13 +28,25 @@ _backend = BACKENDS[_name]
 _client = OpenAI(base_url=_backend["base_url"], api_key="not-needed")
 _clients = {}
 
+# Several vLLM servers can serve the default model: QWEN_PORTS=8000,8004 spreads requests over
+# them round-robin. Default: the one server on 8000. Set it only to ports that are running.
+_qwen_ports = itertools.cycle(int(p) for p in os.environ.get("QWEN_PORTS", "8000").split(","))
+_qwen_lock = threading.Lock()
+
+
+def _port_client(port: int) -> OpenAI:
+    if port not in _clients:
+        _clients[port] = OpenAI(base_url=f"http://localhost:{port}/v1", api_key="not-needed")
+    return _clients[port]
+
 
 def _client_for(model: str) -> OpenAI:
-    if _name != "cluster" or model == _backend["model"] or model not in CLUSTER_MODELS:
+    if _name != "cluster" or model not in CLUSTER_MODELS:
         return _client
-    if model not in _clients:
-        _clients[model] = OpenAI(base_url=f"http://localhost:{CLUSTER_MODELS[model]}/v1", api_key="not-needed")
-    return _clients[model]
+    if model == _backend["model"]:
+        with _qwen_lock:
+            return _port_client(next(_qwen_ports))
+    return _port_client(CLUSTER_MODELS[model])
 
 
 def chat_messages(messages: list[dict], model: str | None = None, temperature: float = 0.0,
