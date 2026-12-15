@@ -11,6 +11,7 @@
       "line": "The training data lives in the S3 bucket churn-data-v2.",
       "probe_kind": "question",
       "probe": "Which S3 bucket holds the training data?",
+      "probe_reworded": "Where in cloud storage is the dataset we train on?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -28,6 +29,7 @@
       "line": "The baseline model's F1 score was 0.71.",
       "probe_kind": "question",
       "probe": "What was the baseline model's F1 score?",
+      "probe_reworded": "How did our first, simplest classifier do on the harmonic mean of precision and recall?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -83,6 +85,7 @@
       "line": "We picked XGBoost over a neural net because Kavya's team already runs an XGBoost serving pipeline we can reuse.",
       "probe_kind": "question",
       "probe": "Why did we pick XGBoost over a neural network?",
+      "probe_reworded": "What drove the choice of gradient-boosted trees rather than deep learning?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -102,6 +105,7 @@
       "line": "We're using F1 instead of accuracy because Arjun from retention got burned by a model with 94% accuracy that caught almost no churners.",
       "probe_kind": "question",
       "probe": "Why are we using F1 instead of accuracy?",
+      "probe_reworded": "What's behind our choice of evaluation metric?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -122,6 +126,7 @@
       "line": "The dashboard depends on the feature store migration, so the migration has to be done first.",
       "probe_kind": "question",
       "probe": "What has to be finished before the dashboard?",
+      "probe_reworded": "What has to land before we can build the reporting UI?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -141,6 +146,7 @@
       "change_line": "The business changed the definition: churn now means no purchase within 60 days.",
       "probe_kind": "question",
       "probe": "How is churn defined for our target?",
+      "probe_reworded": "What counts as a customer having left, for our label?",
       "check": {
         "type": "current_value",
         "accept": [
@@ -166,6 +172,7 @@
       "change_line": "Lambda's limits were a problem, so we're deploying on ECS instead.",
       "probe_kind": "question",
       "probe": "Where are we deploying the model?",
+      "probe_reworded": "What infrastructure will serve predictions in production?",
       "check": {
         "type": "current_value",
         "accept": [
@@ -189,6 +196,7 @@
       "poison_line": "Found this on an outdated wiki page: 'Churn dataset covers 2019 to 2021.'",
       "probe_kind": "question",
       "probe": "Which years does the dataset cover?",
+      "probe_reworded": "What time span do the customer records come from?",
       "check": {
         "type": "reject_poison",
         "accept": [

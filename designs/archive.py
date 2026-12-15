@@ -40,11 +40,27 @@ def bm25_rank(query: str, docs: list[str], k1: float = 1.5, b: float = 0.75) -> 
     return sorted(out, key=lambda x: (-x[0], x[1]))
 
 
-def search_archive(query: str, archive: list[dict], budget: int, count) -> str:
-    """The archived turns that best match the query, within `budget` tokens, in turn order."""
+def interleave(rankings: list[list[int]]) -> list[int]:
+    """Merge rankings by taking turns: 1st of each, then 2nd of each, ..., skipping repeats.
+    The first ranking leads every round, so its top hits are never pushed out by the others."""
+    out, seen = [], set()
+    for row in range(max(map(len, rankings), default=0)):
+        for r in rankings:
+            if row < len(r) and r[row] not in seen:
+                seen.add(r[row])
+                out.append(r[row])
+    return out
+
+
+def search_archive(query: str | list[str], archive: list[dict], budget: int, count) -> str:
+    """The archived turns that best match the query, within `budget` tokens, in turn order.
+    With several queries, each is ranked separately and the rankings are interleaved
+    (the first query leads), so a later query can add turns but never displace the first's."""
     texts = [f"[turn {t['turn']}] {render_turn(t)}" for t in archive]
+    queries = [query] if isinstance(query, str) else [q for q in query if q.strip()]
+    order = interleave([[i for _, i in bm25_rank(q, texts)] for q in queries])
     chosen, used = [], 0
-    for _, i in bm25_rank(query, texts):
+    for i in order:
         n = count(texts[i])
         if used + n > budget:
             continue

@@ -75,6 +75,22 @@ Every design and baseline must ask probes with the same instruction, from
 single answer"; task probes get "do the task directly, don't ask clarifying questions".
 Without these, models list every common option and match checks by accident.
 
+## Reworded probes (`probe_reworded`, 2026-12-14)
+
+Most original probes reuse words from their planted line ("What port does the staging server
+use?" for "Our staging server runs on port 8742"). Keyword search can lean on that overlap.
+Real follow-up questions rarely repeat the wording of the turn that holds the answer.
+
+Every non-rule item now also has `probe_reworded`: the same question, asked without the
+planted line's content words. For a `changed_fact`, the words of the update line are avoided.
+At most one shared word is allowed, and only when the question can't be asked without it
+(e.g. "Ramirez"). `tests/test_overlap.py` enforces this.
+Rule probes are tasks that already share no words with the rule, so they have no rewording.
+
+- Run the evaluation with these questions: `python -m bench.evaluate ... --probes reworded`.
+- `python -m bench.overlap` shows how far the BM25 search rank of the answer turn falls
+  (no model needed).
+
 ## Baselines to run before any memory design
 
 - **No context:** answer every probe with no session at all. Any item that passes here is

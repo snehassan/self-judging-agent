@@ -8,8 +8,13 @@ from designs.d2t_trained import SmallWriterMemory, TrainedWriterMemory
 from designs.d3_debate import DebateJudgedStoreMemory
 from designs.d4_structured import StructuredMemory
 from designs.d5_layered import ArchiveMemory, LayeredMemory
+from designs.d5_variants import (CautiousMergedArchiveMemory, ExpandedArchiveMemory, ExpandedLayeredMemory,
+                                 MergedArchiveMemory, SmallWriterLayeredMemory, TrainedWriterLayeredMemory)
 
 DESIGNS = {cls.name: cls for cls in (NoMemory, FullContext, Truncation, SummaryMemory, JudgedStoreMemory,
                                       StrictJudgedStoreMemory, DebateJudgedStoreMemory,
                                       ReasonsJudgedStoreMemory, SmallWriterMemory, TrainedWriterMemory,
-                                      ArchiveMemory, LayeredMemory, StructuredMemory)}
+                                      ArchiveMemory, LayeredMemory, StructuredMemory, ExpandedArchiveMemory,
+                                      ExpandedLayeredMemory, SmallWriterLayeredMemory,
+                                      TrainedWriterLayeredMemory, MergedArchiveMemory,
+                                      CautiousMergedArchiveMemory)}

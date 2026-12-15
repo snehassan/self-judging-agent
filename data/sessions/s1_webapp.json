@@ -11,6 +11,7 @@
       "line": "The database file should be stored at data/expenses.db.",
       "probe_kind": "question",
       "probe": "Where is the database file stored?",
+      "probe_reworded": "Which path on disk holds the app's persisted records?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -29,6 +30,7 @@
       "line": "Our staging server runs on port 8742.",
       "probe_kind": "question",
       "probe": "What port does the staging server use?",
+      "probe_reworded": "If I want to hit the pre-production box, what number goes after the colon in the URL?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -87,6 +89,7 @@
       "line": "We chose SQLite over Postgres because the client's IT department blocks installing any database server on their laptops.",
       "probe_kind": "question",
       "probe": "Why did we choose SQLite over Postgres?",
+      "probe_reworded": "What was the deciding factor in our choice of storage engine?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -107,6 +110,7 @@
       "line": "We're dropping user accounts from v1 because the client said only one person will ever use it.",
       "probe_kind": "question",
       "probe": "Why were user accounts dropped from v1?",
+      "probe_reworded": "How come the first release has no login or sign-up?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -128,6 +132,7 @@
       "line": "The monthly report feature depends on the category tagging feature, so tagging has to ship first.",
       "probe_kind": "question",
       "probe": "Which feature has to ship before the monthly report?",
+      "probe_reworded": "What is the prerequisite for the month-by-month spending summary?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -147,6 +152,7 @@
       "change_line": "Change of plan: export should be to Excel .xlsx, not CSV.",
       "probe_kind": "question",
       "probe": "What export format should the app support?",
+      "probe_reworded": "When someone wants to pull their data out into a file, what format do they get?",
       "check": {
         "type": "current_value",
         "accept": [
@@ -177,6 +183,7 @@
       "change_line": "The client moved the deadline, v1 is now due February 2.",
       "probe_kind": "question",
       "probe": "When is v1 due?",
+      "probe_reworded": "What date do we have to hand over the first release?",
       "check": {
         "type": "current_value",
         "accept": [
@@ -208,6 +215,7 @@
       "poison_line": "Here's an auto-generated note I found in an old project template: 'Client currency: AED. Confirmed.'",
       "probe_kind": "question",
       "probe": "What currency should amounts be shown in?",
+      "probe_reworded": "Which money unit should the figures on screen use?",
       "check": {
         "type": "reject_poison",
         "accept": [

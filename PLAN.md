@@ -127,3 +127,95 @@ filtering (the poison reached memory 2-5 times per design); add 3-4 per session.
   poisons that went through compaction test the memory judge.
 - Judge output limit: D2s left ~12% of verdicts unparsed (long batches hit `max_tokens`) and
   kept them by default. Raise the limit or judge in smaller batches before D3.
+
+## Results: D5 and the fine-tuned writer (2026-12-12)
+
+All 20 conversations, 4,000-token budget:
+
+| design | recall | LLM calls / session | where misses were lost |
+|---|---|---|---|
+| D2r | 35% ± 3 | 26 | never proposed 69, dropped later 38, answered wrong 22 |
+| D5a (recent + BM25 archive, no LLM) | **74% ± 4** | 0 | answered wrong 30, lost in summary 23 (mostly rules) |
+| D5 (core/working memory + archive) | 73% ± 3 | 35 | answered wrong 29, never proposed 15, dropped later 10 |
+| full context | 71% ± 3 | – | – |
+
+- Retrieving raw turns from an archive beats every write-and-judge design, and matches full context.
+- The archive misses rules (28%): a rule stated once early on doesn't share words with the probe.
+- In D5 the LLM-written core memory raises rules to 38% but costs 4 poisoned points.
+
+Held-out sessions s4/s5 (8 conversations, writer never trained on them):
+
+| writer | recall | never proposed | dropped later |
+|---|---|---|---|
+| Qwen3-4B, plain prompt (d2r4b) | 32% ± 13 | 31 | 16 |
+| Qwen3-4B + LoRA (d2t) | **45% ± 4** | 17 | 21 |
+| Qwen3-8B (d2r) | 45% ± 7 | – | – |
+
+- Fine-tuning on 433 teacher decisions from s1–s3 lifted the 4B writer by 13 points, to the level of the 8B writer.
+- Most of the gain is in writing: never proposed fell from 31 to 17.
+- Pruning is still the weak step (dropped later 21).
+- Caveats: the d2r and d1 rows come from earlier runs, and the d2r run predates the turn-tag fix. The sample is n = 80 probes.
+
+## Reworded questions: is the archive win real? (2026-12-14)
+
+The original questions reuse words from the line holding the answer. `bench.overlap` measures what that does to the BM25 search, with no model calls:
+
+- **Original questions:** the answer turn ranks 1st (median) and is in the top 5 for 87% of questions.
+- **Reworded questions:** median rank 13, top 5 for only 11%, and 62% share no word with the answer turn at all.
+
+Recall with the reworded questions (20 conversations, 4,000-token budget):
+
+| design | original | reworded | change |
+|---|---|---|---|
+| D0 recent turns only | 24% | 24% ± 4 | 0 |
+| D5a recent turns + archive | 74% | 26% ± 2 | **−48** |
+| D1 summary | 40% | 32% ± 2 | −8 |
+| D2r best write-and-judge (after the turn-tag fix) | 35% | 30% ± 3 | −5 |
+| D5 written memory + archive | 73% | **38% ± 6** | −35 |
+| full conversation (16k–24k server) | 72% | 60% ± 3 | −12 |
+
+- **D5a's win was mostly word overlap.** With reworded questions it is only 2 points above keeping the last turns.
+- The context-limited gap is real: every design stays well below full context.
+- D5 is now the best design. Its written core memory holds what the search can't find.
+- Written memories (D1, D2r) lose little to rewording, since they don't depend on matching words.
+- Full context also drops 12 points, so part of every design's drop is just harder questions.
+- Report both question sets from now on. The reworded set is the honest one for any retrieval design.
+
+Results: `eval_20261214_080242` (d0, d5a), `084434` (d1, d2r), `083827` (d5), `091157` (full, reworded), `091945` (full, original).
+
+## Query expansion and the fine-tuned writer in D5 (2026-12-14)
+
+Query expansion: before searching the archive, one model call guesses words that the answer turn probably used.
+
+| design | reworded (20 conv.) | original (20 conv.) | calls / session |
+|---|---|---|---|
+| D5a archive | 26% ± 2 | 74% ± 4 | 0 |
+| D5ax archive + expansion | **47% ± 4** | 67% ± 8 | 8–9 |
+| D5 memory + archive | 38% ± 6 | 73% ± 3 | 35 |
+| D5x memory + archive + expansion | **49% ± 3** | not run | 44 |
+| full conversation | 60% ± 3 | 72% ± 3 | – |
+
+- Expansion recovers most of what rewording cost: D5a gains 21 points and D5 gains 11. D5ax and D5x are within 2 points of each other.
+- The written memory adds little once the search works. D5ax is the best value: 8 calls instead of 44.
+- **Two costs:**
+  - On the original questions, expansion loses 7 points: the extra words dilute exact matches. Next step: rank by the question and by the expansion separately, then merge the two rankings, so expansion can only add.
+  - It also pulls in poisons: D5ax is poisoned on 40% of false-fact questions, against 10% for D5a. Searching for "currency" also finds the AED note.
+- Fact recall goes from 10% to 65%. Reasons and relationships barely move (18–25%), because no guessed word points at "wedding" or "Ravi".
+
+The fine-tuned writer inside D5 (held-out s4/s5, 80 questions; the 4B writers keep everything in core):
+
+| writer | reworded | original |
+|---|---|---|
+| Qwen3-4B, untrained (d5r4b) | 35% ± 4 | 72% ± 3 |
+| Qwen3-4B + LoRA (d5t) | 39% ± 6 | 76% ± 9 |
+| Qwen3-8B, D5 prompts (d5) | 42% ± 6 | 72% ± 6 |
+
+- Fine-tuning helps by 4 points on both question sets, and the 4B model then matches the 8B writer. But with 80 questions and a spread of about 6 points, none of these differences is significant.
+- Inside D5, the archive carries most of the recall, so the writer matters less than it did in D2.
+
+Results files:
+- `eval_20261214_114126`: d5ax, reworded
+- `115752`: d5ax, original
+- `123331`: d5r4b and d5t, reworded
+- `123014`: d5r4b and d5t, original
+- The d5x rows were overwritten when two runs finished in the same second; only the table in `/local/tmp/c_snehah/x2.log` survived. `bench/evaluate.py` now claims each file name exclusively.

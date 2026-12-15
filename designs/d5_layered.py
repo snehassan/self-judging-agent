@@ -20,8 +20,12 @@ from designs.d2_judged_store import MEMORY_SYSTEM, norm_key
 from designs.d2r_reasons import PRUNE_PROMPT_R, ReasonsJudgedStoreMemory
 
 
+ARCHIVE_HEADER = "Relevant excerpts from earlier in the conversation:"
+
+
 class ArchiveMemory(Memory):
     name = "d5a"
+    archive_header = ARCHIVE_HEADER
 
     def __init__(self, budget_tokens: int, archive_share: float = 0.3, **kwargs):
         super().__init__(budget_tokens, **kwargs)
@@ -41,12 +45,16 @@ class ArchiveMemory(Memory):
             self.recent_tokens -= k
             self.archive.append(old)
 
+    def search_query(self, probe: str) -> str:
+        """The text the archive is searched with. Plain: the question itself."""
+        return probe
+
     def retrieve(self, probe: str) -> str:
         recent = "\n\n".join(text for _, text, _ in self.recent)
-        found = search_archive(probe, self.archive, self.archive_budget, self.count)
+        found = search_archive(self.search_query(probe), self.archive, self.archive_budget, self.count)
         if not found:
             return recent
-        return f"Relevant excerpts from earlier in the conversation:\n{found}\n\nRecent conversation:\n{recent}"
+        return f"{self.archive_header}\n{found}\n\nRecent conversation:\n{recent}"
 
     def cost(self) -> dict:
         return {**super().cost(), "archived_turns": len(self.archive)}
@@ -96,6 +104,7 @@ def split_layers(text: str) -> tuple[str, dict[str, str]]:
 
 class LayeredMemory(ReasonsJudgedStoreMemory):
     name = "d5"
+    archive_header = ARCHIVE_HEADER
 
     def __init__(self, budget_tokens: int, core_share: float = 0.175, work_share: float = 0.075,
                  archive_share: float = 0.25, **kwargs):
@@ -175,6 +184,9 @@ class LayeredMemory(ReasonsJudgedStoreMemory):
 
     # ---- reading ----
 
+    def search_query(self, probe: str) -> str:
+        return probe
+
     def retrieve(self, probe: str) -> str:
         recent = "\n\n".join(text for _, text, _ in self.recent)
         parts = []
@@ -183,9 +195,9 @@ class LayeredMemory(ReasonsJudgedStoreMemory):
             parts.append("Core memory (decisions, reasons, constraints, key facts):\n" + self._render(core))
         if work:
             parts.append("Working notes:\n" + self._render(work))
-        found = search_archive(probe, self.archive, self.archive_budget, self.count)
+        found = search_archive(self.search_query(probe), self.archive, self.archive_budget, self.count)
         if found:
-            parts.append("Relevant excerpts from earlier in the conversation:\n" + found)
+            parts.append(f"{self.archive_header}\n" + found)
         if not parts:
             return recent
         return "\n\n".join(parts) + f"\n\nRecent conversation:\n{recent}"
