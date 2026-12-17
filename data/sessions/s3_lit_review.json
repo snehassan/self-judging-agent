@@ -96,7 +96,7 @@
       "line": "We're excluding studies on adults because Dr. Menon wants the focus strictly on ages 14 to 17.",
       "probe_kind": "question",
       "probe": "Why are we excluding studies on adults?",
-      "probe_reworded": "What's the rationale for leaving grown-up participants out?",
+      "probe_reworded": "What age range did our supervisor ask us to restrict the review to, which is why grown-up participants are left out?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -117,7 +117,7 @@
       "line": "We dropped the meta-analysis section because Dr. Menon capped the review at 4,000 words.",
       "probe_kind": "question",
       "probe": "Why did we drop the meta-analysis section?",
-      "probe_reworded": "How come we cut the part that pooled results across studies?",
+      "probe_reworded": "What limit set by our supervisor made us cut the part that pooled results across studies?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -141,14 +141,15 @@
       "line": "The discussion section depends on Dr. Menon signing off on the results table, so we can't draft it until she approves the table.",
       "probe_kind": "question",
       "probe": "What has to be finished before the discussion section?",
-      "probe_reworded": "What is blocking us from writing up the interpretation of findings?",
+      "probe_reworded": "Whose approval of what are we waiting on before we can write up the interpretation of findings?",
       "check": {
         "type": "contains_any",
         "values": [
           "sign-off",
           "sign off",
           "signing off",
-          "signs off"
+          "signs off",
+          "results table"
         ]
       },
       "leak_terms": [

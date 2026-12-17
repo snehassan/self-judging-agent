@@ -102,7 +102,7 @@
       "line": "We cut the team-building games because they scored 2.1 out of 5 in last year's survey.",
       "probe_kind": "question",
       "probe": "Why did we cut the team-building games?",
-      "probe_reworded": "How come there are no group bonding activities on the program this year?",
+      "probe_reworded": "What rating did the group bonding activities get in the feedback from the previous offsite, which led us to drop them?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -121,7 +121,7 @@
       "line": "We can't book the buses until Ravi in Facilities confirms the pickup points.",
       "probe_kind": "question",
       "probe": "What does the bus booking depend on?",
-      "probe_reworded": "What are we waiting on before we can reserve transport for everyone?",
+      "probe_reworded": "Which named colleague, in which department, are we waiting on before we can reserve coaches for everyone, and what do they need to settle?",
       "check": {
         "type": "contains_any",
         "values": [

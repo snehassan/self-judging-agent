@@ -143,3 +143,8 @@ The first baseline flagged 6 of 50 items. Fixes:
 Second baseline run (same day): all six fixed items scored 0/5. `s2_rel1` (stay in Kyoto
 for Nara) then scored 3/5, since it is the textbook answer, so it now depends on staying in Uji.
 `s3_r1` and `s4_r2` scored 1/5 each (chance hits) and were left as they are.
+
+### Rewritten reason and relationship probes (2026-12-17)
+
+Full context, which sees every turn, scored only 32% on the first reworded reason questions and 0% on the relationship ones, against 60% on the original wording. Its failed answers were generic ("F1 balances precision and recall") or literally right but not what we meant ("to see the deer park, stay in Nara"). 13 of the 15 were rewritten to ask what *we* said or decided, or for the specific detail (who, how many, what limit), still sharing at most one content word with the planted line. s1_y1 and s4_y1 are unchanged: full context already answered them.
+s3_rel1's check also accepts "results table": full context answered "awaiting Dr. Menon's approval of the results table", which the check missed. That changes s3_rel1's score on the original questions too; results from before this date undercount it slightly.

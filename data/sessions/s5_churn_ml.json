@@ -85,7 +85,7 @@
       "line": "We picked XGBoost over a neural net because Kavya's team already runs an XGBoost serving pipeline we can reuse.",
       "probe_kind": "question",
       "probe": "Why did we pick XGBoost over a neural network?",
-      "probe_reworded": "What drove the choice of gradient-boosted trees rather than deep learning?",
+      "probe_reworded": "What existing setup on another team made gradient-boosted trees the practical choice rather than deep learning?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -105,7 +105,7 @@
       "line": "We're using F1 instead of accuracy because Arjun from retention got burned by a model with 94% accuracy that caught almost no churners.",
       "probe_kind": "question",
       "probe": "Why are we using F1 instead of accuracy?",
-      "probe_reworded": "What's behind our choice of evaluation metric?",
+      "probe_reworded": "Whose bad experience with an earlier model drove our choice of evaluation metric?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -126,7 +126,7 @@
       "line": "The dashboard depends on the feature store migration, so the migration has to be done first.",
       "probe_kind": "question",
       "probe": "What has to be finished before the dashboard?",
-      "probe_reworded": "What has to land before we can build the reporting UI?",
+      "probe_reworded": "Which data-infrastructure move did we say has to be completed before we can build the reporting UI?",
       "check": {
         "type": "contains_any",
         "values": [

@@ -261,3 +261,22 @@ Two attempts at reasons and relationships on reworded questions, both built on d
 - Next: rewrite the reworded reason and relationship questions so they still point to one planted line, and accept a rewording only if full context answers it. Until then, compare reworded results on facts, changed facts, false facts and rules only.
 
 Results files: `eval_20261217_135648` (reworded), `eval_20261217_135630` (original).
+
+## Reworded question set, fixed and frozen (2026-12-17)
+
+Full context failed most reworded reason and relationship questions (32% and 0%), so they were rewritten to ask what *we* said or for the specific detail (data/README.md). Three needed a second pass. Checks: full context must answer each one, and d0 must not guess it (where d0 passes, the planted line is among the last turns it keeps). s2_rel1 stays hard: full context answers "Nara" on 2 of 4 seeds from general knowledge, even with "Uji" in view.
+
+Reworded questions after the rewrite (20 conversations, 200 questions; s2_rel1, s4_y2 and s4_rel1 changed again after this run):
+
+| design | before | after | reasons | relationships | facts |
+|---|---|---|---|---|---|
+| d0 | 24% | 26% | 25% | 5% | 8% |
+| d5a | 26% | 35% | 48% | 40% | 10% |
+| d5am | 48% | 56% | 42% | 50% | 62% |
+| full | 60% | 76% | 80% | 55% | 95% |
+
+The gap from d5am to full context is now mostly facts (62% vs 95%) and reasons (42% vs 80%).
+
+**Decision:** no new designs. Finish: 8 seeds instead of 4, one final run of d0, d1, d2r, d5a, d5am, d5t and full on both question sets, then write up. Embedding search alongside keyword search is the only optional extra, after the final run.
+
+Results files: `eval_20261217_141614` (full), `142839` (d0, d5a, d5am), `143515` and `143504` (re-check of the last three questions).

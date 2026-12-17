@@ -110,7 +110,7 @@
       "line": "We're dropping user accounts from v1 because the client said only one person will ever use it.",
       "probe_kind": "question",
       "probe": "Why were user accounts dropped from v1?",
-      "probe_reworded": "How come the first release has no login or sign-up?",
+      "probe_reworded": "What did the client tell us that made login and sign-up unnecessary in the first release?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -132,7 +132,7 @@
       "line": "The monthly report feature depends on the category tagging feature, so tagging has to ship first.",
       "probe_kind": "question",
       "probe": "Which feature has to ship before the monthly report?",
-      "probe_reworded": "What is the prerequisite for the month-by-month spending summary?",
+      "probe_reworded": "Which other feature did we say the month-by-month spending summary is waiting on?",
       "check": {
         "type": "contains_any",
         "values": [

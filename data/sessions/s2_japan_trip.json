@@ -90,7 +90,7 @@
       "line": "We're skipping Tokyo entirely because we've both been there twice already.",
       "probe_kind": "question",
       "probe": "Why are we skipping Tokyo?",
-      "probe_reworded": "How come the capital isn't on our itinerary?",
+      "probe_reworded": "What personal reason did the two of us give for leaving the capital out of the trip?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -112,7 +112,7 @@
       "line": "We picked the JR Pass over individual tickets because we'll do at least four long train rides.",
       "probe_kind": "question",
       "probe": "Why did we pick the JR Pass?",
-      "probe_reworded": "What justified buying the nationwide rail pass instead of paying per journey?",
+      "probe_reworded": "How many long-distance journeys did we count when deciding the nationwide rail pass was worth it?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -133,7 +133,7 @@
       "line": "The Nara day trip only works if we stay in Uji, since our guesthouse host there drives us to the station.",
       "probe_kind": "question",
       "probe": "Where do we need to stay for the Nara day trip to work?",
-      "probe_reworded": "For the outing to see the deer park, which town do we have to be based in?",
+      "probe_reworded": "For the deer-park outing we have to be based in a different town, not the deer-park city itself, because of who gives us a lift to the trains. Which town?",
       "check": {
         "type": "contains_any",
         "values": [
