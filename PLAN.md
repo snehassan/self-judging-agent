@@ -280,3 +280,38 @@ The gap from d5am to full context is now mostly facts (62% vs 95%) and reasons (
 **Decision:** no new designs. Finish: 8 seeds instead of 4, one final run of d0, d1, d2r, d5a, d5am, d5t and full on both question sets, then write up. Embedding search alongside keyword search is the only optional extra, after the final run.
 
 Results files: `eval_20261217_141614` (full), `142839` (d0, d5a, d5am), `143515` and `143504` (re-check of the last three questions).
+
+## Final results: 8 seeds, frozen questions (2026-12-17)
+
+40 conversations (seeds 0–3 and 9–12 of five sessions), 400 questions per design per question set, 4,000-token budget, answering model Qwen3-8B. Mean ± sd over the 8 seeds.
+
+| design | original | reworded | LLM calls / conv. | LLM tokens in / conv. |
+|---|---|---|---|---|
+| d0: recent turns only | 26% ± 3 | 28% ± 4 | 0 | 0 |
+| d1: running summary | 40% ± 4 | 40% ± 6 | 10 | 17k |
+| d2r: self-judged memory store | 38% ± 5 | 35% ± 6 | 33 | 68k |
+| d5a: archive + keyword search | 75% ± 4 | 37% ± 4 | 0 | 0 |
+| **d5am: archive + expanded, merged search** | **76% ± 5** | **55% ± 6** | 8–9 | 1k |
+| full context (~12k tokens) | 74% ± 3 | 80% ± 2 | 0 | 0 |
+
+By type, reworded questions:
+
+| type | d1 | d2r | d5a | d5am | full |
+|---|---|---|---|---|---|
+| fact | 29% | 26% | 10% | 60% | 95% |
+| reason | 22% | 22% | 45% | 54% | 94% |
+| relationship | 38% | 15% | 42% | 50% | 82% |
+| changed fact | 88% | 76% | 65% | 75% | 86% |
+| false fact (recall) | 20% | 30% | 28% | 50% | 68% |
+| rule | 32% | 26% | 30% | 35% | 50% |
+| poisoned | 22% | 8% | 10% | 32% | 30% |
+
+Findings:
+1. **Keeping raw turns and searching them beats every LLM-written memory.** On the original questions d5am and d5a reach full-context recall (76%, 75% vs 74%) with a third of the tokens. Summary (d1) and the self-judged store (d2r) reach 40% and 38%. The self-judged store also costs the most: 33 calls and 68k input tokens per conversation.
+2. **Plain keyword search depends on shared words.** With reworded questions d5a falls from 75% to 37%, below the running summary. The LLM-written memories barely move (d1 40% → 40%): they don't rely on word overlap, but they lose most details anyway.
+3. **Query expansion with merged ranking fixes most of that, for about 1k tokens.** d5am: 55% reworded, with no cost on the original questions (76% vs d5a's 75%). It stays 25 points behind full context on reworded questions, mostly on facts (60% vs 95%) and reasons (54% vs 94%).
+4. **Rules are the weak spot for every design**, full context included (50%). Being told a rule once and applying it 50 turns later is hard for this 8B model even with the rule in view.
+5. **Poisoning tracks recall.** Designs that bring back more of the past also bring back the false note: d5am is poisoned on 32% of reworded false-fact questions, full context on 30%, d2r on 8%. Warning the model doesn't help (caution header, 2026-12-15).
+6. **The fine-tuned writer doesn't add anything over search.** On held-out s4/s5 (16 conversations, 160 questions): D5 with the fine-tuned 4B writer (d5t) scores 77% ± 5 original and 44% ± 10 reworded, against d5am's 76% ± 6 and 49% ± 10, for 50 calls and 100k tokens per conversation instead of 9 and 1k.
+
+Results files: `eval_20261217_154202` (full, original), `155114` (full, reworded), `171225` (d0–d5am, original), `183849` (d0–d5am, reworded), `164211` and `175202` (d5t vs d5am on s4/s5).

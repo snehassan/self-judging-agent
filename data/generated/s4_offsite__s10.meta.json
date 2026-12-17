@@ -1,0 +1,37 @@
+{
+  "session_id": "s4_offsite__s10",
+  "base_session": "s4_offsite",
+  "base_seed": 10,
+  "outline": [
+    "Define the offsite's purpose and goals.",
+    "Identify key stakeholders and decision-makers.",
+    "Research and shortlist potential venues based on location and capacity.",
+    "Evaluate travel logistics for attendees and confirm transportation options.",
+    "Outline the daily agenda with sessions, workshops, and networking opportunities.",
+    "Estimate costs and create a detailed budget breakdown for all activities.",
+    "Select vendors for catering, AV, and any special event services.",
+    "Design a communication plan to inform employees about the event details.",
+    "Coordinate with vendors and finalize all event logistics.",
+    "Prepare contingency plans and finalize event details for execution."
+  ],
+  "settings": {
+    "generator_version": 5,
+    "consistency_notes": true,
+    "history_turns": 4,
+    "max_attempts": 6,
+    "temperature": 0.8,
+    "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
+    "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
+  },
+  "words": 8622,
+  "approx_tokens": 11639,
+  "turn_attempts": 141,
+  "forced_lines": [],
+  "leaks_kept": {
+    "41": [
+      "s4_c1:headcount of"
+    ]
+  },
+  "seconds": 916,
+  "created": "2026-12-17 14:53:27"
+}

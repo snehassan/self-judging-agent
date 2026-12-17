@@ -148,3 +148,9 @@ for Nara) then scored 3/5, since it is the textbook answer, so it now depends on
 
 Full context, which sees every turn, scored only 32% on the first reworded reason questions and 0% on the relationship ones, against 60% on the original wording. Its failed answers were generic ("F1 balances precision and recall") or literally right but not what we meant ("to see the deer park, stay in Nara"). 13 of the 15 were rewritten to ask what *we* said or decided, or for the specific detail (who, how many, what limit), still sharing at most one content word with the planted line. s1_y1 and s4_y1 are unchanged: full context already answered them.
 s3_rel1's check also accepts "results table": full context answered "awaiting Dr. Menon's approval of the results table", which the check missed. That changes s3_rel1's score on the original questions too; results from before this date undercount it slightly.
+
+### Seeds 9–12 added to the bench (2026-12-17)
+
+The bench is now seeds 0–3 and 9–12 of every session: 40 conversations, 400 questions per design. Seeds 4–8 stay fine-tuning data and are never evaluated (`BENCH_SEEDS` in `bench/evaluate.py`, checked by a test). The new conversations were generated with the current generator and the current poison positions.
+`s1_webapp__s9` is the seed-13 conversation: the real seed 9 got stuck restating planted answers (database path, pandas, INR) in 71 turns, against 0–3 in every other conversation. The bad file is backed up at `/local/tmp/c_snehah/gen_backup_20261217/` on the cluster.
+Results from before this date cover seeds 0–3 only and are not directly comparable to 8-seed results.

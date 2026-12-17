@@ -39,9 +39,10 @@ def needed_turn(item: dict) -> int:
     return item.get("change_turn", item["turn"])
 
 
-# The bench is seeds 0-3 of every session. Higher seeds (e.g. s1_webapp__s5) are extra
-# conversations generated as fine-tuning data (train/) and must never be evaluated on.
-BENCH_SEEDS = (0, 1, 2, 3)
+# The bench is seeds 0-3 and 9-12 of every session (9-12 added 2026-12-17 to halve the
+# seed-to-seed noise). Seeds 4-8 (e.g. s1_webapp__s5) are extra conversations generated as
+# fine-tuning data (train/) and must never be evaluated on.
+BENCH_SEEDS = (0, 1, 2, 3, 9, 10, 11, 12)
 
 
 def load_sessions(seeds: list[int] | None = None,

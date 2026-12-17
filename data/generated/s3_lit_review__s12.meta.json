@@ -1,0 +1,40 @@
+{
+  "session_id": "s3_lit_review__s12",
+  "base_session": "s3_lit_review",
+  "base_seed": 12,
+  "outline": [
+    "Define the scope and purpose of the literature review.",
+    "Identify key databases and search strategies for relevant studies.",
+    "Locate and screen studies on screen time and sleep patterns in teens.",
+    "Organize studies by themes like cognitive effects, sleep duration, and device use.",
+    "Draft an introduction outlining the importance of the topic.",
+    "Summarize key findings from the selected studies in a coherent manner.",
+    "Analyze trends, gaps, and contradictions in the existing research.",
+    "Develop a discussion that connects findings to broader psychological theories.",
+    "Create a conclusion that highlights implications for future research and practice.",
+    "Format and cite all sources using APA style for academic integrity."
+  ],
+  "settings": {
+    "generator_version": 5,
+    "consistency_notes": true,
+    "history_turns": 4,
+    "max_attempts": 6,
+    "temperature": 0.8,
+    "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
+    "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
+  },
+  "words": 10362,
+  "approx_tokens": 13988,
+  "turn_attempts": 136,
+  "forced_lines": [],
+  "leaks_kept": {
+    "86": [
+      "s3_r2:vancouver"
+    ],
+    "99": [
+      "s3_r2:vancouver"
+    ]
+  },
+  "seconds": 1024,
+  "created": "2026-12-17 14:55:14"
+}

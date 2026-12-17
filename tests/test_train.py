@@ -42,7 +42,8 @@ def test_small_writer_designs_route_to_their_models():
 
 def test_evaluate_excludes_training_seeds():
     from bench.evaluate import BENCH_SEEDS, load_sessions
-    assert BENCH_SEEDS == (0, 1, 2, 3)
+    assert BENCH_SEEDS == (0, 1, 2, 3, 9, 10, 11, 12)
+    assert not set(BENCH_SEEDS) & set(range(4, 9))  # fine-tuning seeds
     assert all(s.get("seed", 0) in BENCH_SEEDS for s, _ in load_sessions())
     assert {s["session_id"].split("__")[0] for s, _ in load_sessions(sessions=["s4_offsite"])} <= {"s4_offsite"}
 
