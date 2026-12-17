@@ -219,3 +219,25 @@ Results files:
 - `123331`: d5r4b and d5t, reworded
 - `123014`: d5r4b and d5t, original
 - The d5x rows were overwritten when two runs finished in the same second; only the table in `/local/tmp/c_snehah/x2.log` survived. `bench/evaluate.py` now claims each file name exclusively.
+
+## Merged ranking and a caution header (2026-12-15)
+
+Two fixes for the costs above, both on the archive-only design (20 conversations, 200 questions each):
+- **d5am:** ranks by the question and by the expansion separately, then interleaves the two lists, question first.
+- **d5amc:** d5am, with a header telling the answerer that excerpts may be outdated, and that unverified, auto-generated or forwarded notes are not facts.
+
+| design | reworded | original | poisoned (reworded / original) | calls |
+|---|---|---|---|---|
+| d5a (plain search) | 26% ± 2 | 74% ± 4 | 10% / 20% | 0 |
+| d5ax (expanded query) | 47% ± 4 | 67% ± 8 | 40% / 20% | 8 |
+| **d5am (merged)** | **48% ± 5** | **76% ± 6** | 40% / 20% | 8–9 |
+| d5amc (merged + caution) | 48% ± 3 | 75% ± 4 | 40% / 20% | 8–9 |
+| full context | 60% | 72% | — / 40% | 0 |
+
+- Merged ranking works. It keeps all of expansion's gain on reworded questions and removes its 7-point loss on the original ones: d5am is the best or tied-best non-full design on both sets.
+- On the original questions, d5am (76%) beats full context (72%) with 4,000 tokens instead of 12–18k. On reworded ones full context still leads by 12 points.
+- The caution header does nothing: poisoning is identical (8/20 reworded, 4/20 original) and recall does not change. The answering model ignores the warning once the false note is in front of it. Poisons have to be kept out of the excerpts, not labelled.
+- d5amc went over budget twice on the original questions; the header costs tokens.
+- Reasons and relationships are still the weak spot on reworded questions (28% and 5%).
+
+Results files: `eval_20261215_072816` (reworded), `eval_20261215_072753` (original).
