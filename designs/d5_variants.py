@@ -17,7 +17,7 @@ d5r4b is the same small model without the adapter.
 The adapter trained on other conversations of s1-s3: evaluate only on s4/s5:
     python -m bench.evaluate d5r4b d5t --sessions s4_offsite s5_churn_ml
 """
-from designs.archive import tokenize
+from designs.archive import search_archive, tokenize
 from designs.d2_judged_store import MEMORY_SYSTEM
 from designs.d2r_reasons import PROPOSE_PROMPT_R, PRUNE_PROMPT_R
 from designs.d5_layered import ArchiveMemory, LayeredMemory
@@ -84,6 +84,52 @@ class MergedArchiveMemory(MergedSearch, ArchiveMemory):
 class CautiousMergedArchiveMemory(MergedSearch, ArchiveMemory):
     name = "d5amc"
     archive_header = CAUTION_HEADER
+
+
+class NeighborMergedArchiveMemory(MergedSearch, ArchiveMemory):
+    """d5am, plus the turns just before and after the 4 best hits (about the top 2 of each
+    query). Costs no extra call; the neighbors take budget from lower-ranked hits."""
+    name = "d5amn"
+    neighbors_of_top = 4
+
+
+FOLLOWUP_PROMPT = """A search of an earlier conversation found these excerpts for a question.
+<excerpts>
+{found}
+</excerpts>
+
+Question: {question}
+
+The answer may need something the excerpts only point to: an earlier decision, its reason or
+cause, an event, a person or team it depends on or waits for. List words to search the
+conversation for next: names, events, causes, and words a message giving the reason would use.
+Do not answer the question. Output only the words, separated by commas.
+Words:"""
+
+
+class TwoStepSearch(MergedSearch):
+    """Mixin: merged search, then one call reads what was found and names what is still
+    missing (a cause, an event, a person); those words become a third ranking, after the
+    question and the expansion. Rounds of interleaving keep the first pass's top hits."""
+
+    def followup(self, probe: str, found: str) -> str:
+        return self.llm(FOLLOWUP_PROMPT.format(found=found, question=probe), max_tokens=200,
+                        temperature=0.0)
+
+    def search_query(self, probe: str) -> list[str]:
+        first = super().search_query(probe)
+        found = search_archive(first, self.archive, self.archive_budget, self.count)
+        if not found:
+            return first
+        try:
+            more = self.followup(probe, found)
+        except Exception:
+            more = ""
+        return first + [" ".join(tokenize(more))]
+
+
+class TwoStepArchiveMemory(TwoStepSearch, ArchiveMemory):
+    name = "d5a2"
 
 
 class ExpandedLayeredMemory(ExpandedSearch, LayeredMemory):

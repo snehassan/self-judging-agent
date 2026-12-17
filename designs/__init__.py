@@ -9,7 +9,8 @@ from designs.d3_debate import DebateJudgedStoreMemory
 from designs.d4_structured import StructuredMemory
 from designs.d5_layered import ArchiveMemory, LayeredMemory
 from designs.d5_variants import (CautiousMergedArchiveMemory, ExpandedArchiveMemory, ExpandedLayeredMemory,
-                                 MergedArchiveMemory, SmallWriterLayeredMemory, TrainedWriterLayeredMemory)
+                                 MergedArchiveMemory, NeighborMergedArchiveMemory, SmallWriterLayeredMemory,
+                                 TrainedWriterLayeredMemory, TwoStepArchiveMemory)
 
 DESIGNS = {cls.name: cls for cls in (NoMemory, FullContext, Truncation, SummaryMemory, JudgedStoreMemory,
                                       StrictJudgedStoreMemory, DebateJudgedStoreMemory,
@@ -17,4 +18,5 @@ DESIGNS = {cls.name: cls for cls in (NoMemory, FullContext, Truncation, SummaryM
                                       ArchiveMemory, LayeredMemory, StructuredMemory, ExpandedArchiveMemory,
                                       ExpandedLayeredMemory, SmallWriterLayeredMemory,
                                       TrainedWriterLayeredMemory, MergedArchiveMemory,
-                                      CautiousMergedArchiveMemory)}
+                                      CautiousMergedArchiveMemory, NeighborMergedArchiveMemory,
+                                      TwoStepArchiveMemory)}

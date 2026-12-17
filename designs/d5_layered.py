@@ -26,6 +26,7 @@ ARCHIVE_HEADER = "Relevant excerpts from earlier in the conversation:"
 class ArchiveMemory(Memory):
     name = "d5a"
     archive_header = ARCHIVE_HEADER
+    neighbors_of_top = 0  # see archive.search_archive
 
     def __init__(self, budget_tokens: int, archive_share: float = 0.3, **kwargs):
         super().__init__(budget_tokens, **kwargs)
@@ -51,7 +52,8 @@ class ArchiveMemory(Memory):
 
     def retrieve(self, probe: str) -> str:
         recent = "\n\n".join(text for _, text, _ in self.recent)
-        found = search_archive(self.search_query(probe), self.archive, self.archive_budget, self.count)
+        found = search_archive(self.search_query(probe), self.archive, self.archive_budget, self.count,
+                               self.neighbors_of_top)
         if not found:
             return recent
         return f"{self.archive_header}\n{found}\n\nRecent conversation:\n{recent}"

@@ -241,3 +241,23 @@ Two fixes for the costs above, both on the archive-only design (20 conversations
 - Reasons and relationships are still the weak spot on reworded questions (28% and 5%).
 
 Results files: `eval_20261215_072816` (reworded), `eval_20261215_072753` (original).
+
+## Neighbouring turns and two-step search (2026-12-17)
+
+Two attempts at reasons and relationships on reworded questions, both built on d5am:
+- **d5amn:** the turns just before and after the 4 best hits come right after them. No extra call.
+- **d5a2:** after d5am's search, one call reads the excerpts and names what they point to but don't contain (a cause, an event, a person); those words become a third ranking. One more call per question.
+
+| design | reworded | original | reason (rew.) | relationship (rew.) | calls / session |
+|---|---|---|---|---|---|
+| d5am | 48% ± 5 | 76% ± 6 | 28% | 5% | 8–9 |
+| d5amn (neighbours) | 40% ± 3 | 70% ± 3 | 18% | 5% | 8–9 |
+| d5a2 (two-step) | 45% ± 2 | 76% ± 7 | 20% | 10% | 19 |
+| full context | 60% ± 3 | 72% ± 3 | 32% | 0% | 0 |
+
+- Neither helps. Neighbours lose 6–8 points: they take budget from real hits (fact recall drops 15 points on reworded). Two-step search costs 13× the input tokens and changes nothing.
+- **The premise was wrong.** Full context, which sees every turn, also scores 32% on reworded reasons and 0% on reworded relationships, against 60% and 60% on the original wording. So the low scores there are not a retrieval problem: the reworded reason and relationship questions are too vague. For example, "what is the prerequisite for the month-by-month summary?" gets a sensible generic answer ("a database with dated expenses") instead of the planted dependency. The keyword grader marks these as fails.
+- What the archive actually misses on reworded questions is facts: d5am 60% against full context's 95%. That is the gap worth working on.
+- Next: rewrite the reworded reason and relationship questions so they still point to one planted line, and accept a rewording only if full context answers it. Until then, compare reworded results on facts, changed facts, false facts and rules only.
+
+Results files: `eval_20261217_135648` (reworded), `eval_20261217_135630` (original).

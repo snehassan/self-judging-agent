@@ -11,7 +11,7 @@ def turn(n, text="", size=5):
 
 
 def test_registered():
-    for name in ("d5ax", "d5x", "d5r4b", "d5t"):
+    for name in ("d5ax", "d5x", "d5r4b", "d5t", "d5amn", "d5a2"):
         assert name in DESIGNS
 
 
@@ -80,3 +80,64 @@ def test_cautious_header_replaces_plain_one():
     fill(m)
     ctx = m.retrieve("What number goes after the colon for pre-production?")
     assert ctx.startswith(CAUTION_HEADER) and "8742" in ctx
+
+
+def test_neighbors_follow_top_hits():
+    from designs.archive import with_neighbors
+    assert with_neighbors([5, 0, 9], 10, top=1) == [5, 4, 6, 0, 9]
+    assert with_neighbors([0, 9], 10, top=2) == [0, 1, 9, 8]
+    assert with_neighbors([3], 10, top=0) == [3]
+
+
+def test_neighbor_design_brings_back_the_reason_next_door():
+    from designs.d5_variants import NeighborMergedArchiveMemory
+
+    class Fake(NeighborMergedArchiveMemory):
+        def llm(self, prompt, **kw):
+            return ""
+
+    def build(cls):
+        m = cls(200, count=words)
+        for n in range(1, 30):
+            text = {10: "we dropped the capital city", 11: "because of the wedding that weekend"}.get(n, "")
+            m.write(turn(n, text))
+        return m
+
+    q = "Why did we drop the capital city?"
+    assert "wedding" in build(Fake).retrieve(q)
+    plain = build(DESIGNS["d5am"])
+    plain.llm = lambda prompt, **kw: ""
+    assert "wedding" not in plain.retrieve(q)
+
+
+def test_two_step_searches_for_what_the_first_pass_points_to():
+    from designs.d5_variants import TwoStepArchiveMemory
+
+    class Fake(TwoStepArchiveMemory):
+        def llm(self, prompt, **kw):
+            self.llm_calls += 1
+            if "excerpts" in prompt:
+                assert "Ravi" in prompt  # the follow-up sees what the first pass found
+                return "Ravi, approval, sign-off"
+            return "launch"
+
+    m = Fake(200, count=words)
+    for n in range(1, 30):
+        text = {5: "the launch waits on Ravi", 17: "Ravi gives sign-off after the security audit"}.get(n, "")
+        m.write(turn(n, text))
+    out = m.retrieve("What is holding up the release?")
+    assert "security audit" in out and m.cost()["llm_calls"] == 2
+
+
+def test_two_step_skips_the_second_call_when_nothing_found():
+    from designs.d5_variants import TwoStepArchiveMemory
+
+    class Fake(TwoStepArchiveMemory):
+        def llm(self, prompt, **kw):
+            self.llm_calls += 1
+            return ""
+
+    m = Fake(100, count=words)
+    fill(m)
+    m.retrieve("zzz qqq")
+    assert m.cost()["llm_calls"] == 1

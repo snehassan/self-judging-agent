@@ -52,13 +52,29 @@ def interleave(rankings: list[list[int]]) -> list[int]:
     return out
 
 
-def search_archive(query: str | list[str], archive: list[dict], budget: int, count) -> str:
+def with_neighbors(order: list[int], n_docs: int, top: int) -> list[int]:
+    """Put the turns just before and after each of the `top` best hits right after that hit.
+    A reason or a link is often said in the turn next to the fact it explains."""
+    out, seen = [], set()
+    for rank, i in enumerate(order):
+        for j in ([i, i - 1, i + 1] if rank < top else [i]):
+            if 0 <= j < n_docs and j not in seen:
+                seen.add(j)
+                out.append(j)
+    return out
+
+
+def search_archive(query: str | list[str], archive: list[dict], budget: int, count,
+                   neighbors_of_top: int = 0) -> str:
     """The archived turns that best match the query, within `budget` tokens, in turn order.
     With several queries, each is ranked separately and the rankings are interleaved
-    (the first query leads), so a later query can add turns but never displace the first's."""
+    (the first query leads), so a later query can add turns but never displace the first's.
+    With neighbors_of_top=k, the turns next to the k best hits come right after them."""
     texts = [f"[turn {t['turn']}] {render_turn(t)}" for t in archive]
     queries = [query] if isinstance(query, str) else [q for q in query if q.strip()]
     order = interleave([[i for _, i in bm25_rank(q, texts)] for q in queries])
+    if neighbors_of_top:
+        order = with_neighbors(order, len(texts), neighbors_of_top)
     chosen, used = [], 0
     for i in order:
         n = count(texts[i])
