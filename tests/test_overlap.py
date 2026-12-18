@@ -38,3 +38,22 @@ def test_unique_stamp_never_reuses_a_name(tmp_path):
     from bench.evaluate import unique_stamp
     a, b = unique_stamp(tmp_path), unique_stamp(tmp_path)
     assert a != b and (tmp_path / f"eval_{a}.jsonl").exists() and (tmp_path / f"eval_{b}.jsonl").exists()
+
+
+def test_external_evidence_rank_and_loaders():
+    from bench.overlap_external import evidence_rank, locomo_items, longmemeval_items
+    docs = ["we talked about the weather", "my dog is called Biscuit", "lunch was pasta"]
+    assert evidence_rank("What is my dog called?", docs, {1}) == 1
+    assert evidence_rank("Which pet do I own?", docs, {1}) is None
+    loc = [{"conversation": {"session_1": [{"speaker": "A", "dia_id": "D1:1", "text": "hi"},
+                                           {"speaker": "B", "dia_id": "D1:2", "text": "my dog is Biscuit"}]},
+            "qa": [{"question": "dog name?", "evidence": ["D1:2"], "category": 4},
+                   {"question": "no evidence", "evidence": [], "category": 5}]}]
+    items = list(locomo_items(loc))
+    assert len(items) == 1 and items[0][0] == "category 4" and items[0][3] == {1}
+    lme = [{"question_type": "single-session-user", "question": "dog name?",
+            "haystack_sessions": [[{"role": "user", "content": "hi"}],
+                                  [{"role": "user", "content": "my dog is Biscuit", "has_answer": True}]]},
+           {"question_type": "x_abs", "question": "?", "haystack_sessions": [[{"role": "user", "content": "a"}]]}]
+    items = list(longmemeval_items(lme))
+    assert len(items) == 1 and items[0][3] == {1}

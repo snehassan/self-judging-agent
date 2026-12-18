@@ -315,3 +315,21 @@ Findings:
 6. **The fine-tuned writer doesn't add anything over search.** On held-out s4/s5 (16 conversations, 160 questions): D5 with the fine-tuned 4B writer (d5t) scores 77% ± 5 original and 44% ± 10 reworded, against d5am's 76% ± 6 and 49% ± 10, for 50 calls and 100k tokens per conversation instead of 9 and 1k.
 
 Results files: `eval_20261217_154202` (full, original), `155114` (full, reworded), `171225` (d0–d5am, original), `183849` (d0–d5am, reworded), `164211` and `175202` (d5t vs d5am on s4/s5).
+
+## Word overlap in public benchmarks (2026-12-18)
+
+`bench/overlap_external.py` runs the overlap check on LoCoMo (locomo10, 1,977 questions with evidence) and LongMemEval-S (cleaned, 479 questions with flagged evidence; abstention questions have none), and on our bench through the same code. BM25 ranks every turn of the haystack against the question; the table gives where the best-ranked evidence turn lands. No model calls.
+
+| benchmark | unit | haystack (median) | words shared with evidence | median rank | top 5 | evidence shares no word |
+|---|---|---|---|---|---|---|
+| ours, original | turn | 100 | 2.6 | 1 | 87% | 2% |
+| ours, reworded | turn | 100 | 0.6 | 13 | 14% | 55% |
+| LoCoMo | utterance | 663 | 2.7 | 4 (0.6%) | 54% | 2% |
+| LongMemEval-S | message | 490 | 3.8 | 1 (0.2%) | 80% | 5% |
+
+- Both public benchmarks look like our original questions, not our reworded ones. In LongMemEval-S the evidence message is the top keyword match for the median question among ~490 messages; in LoCoMo it ranks 4th of ~660.
+- Haystacks there are 5–7× larger than ours, so the same top-5 share is harder to reach; overlap is at least as strong as in our original set.
+- Weakest overlap: LongMemEval single-session-preference (median rank 5.5, 13% share no word) and LoCoMo category 3 (median rank 83 of 663). Strongest: LongMemEval single-session-assistant (7.9 shared words) and knowledge-update (92% in the top 5).
+- Caveats: LongMemEval messages are long (more words to match); for multi-evidence questions only the best-ranked evidence counts. This measures how easy keyword search finds the evidence, not answer accuracy; the papers' own retrieval baselines should be checked against it.
+
+Results: `/local/tmp/c_snehah/ext/overlap.txt` on the cluster (datasets downloaded there, not in the repo).
