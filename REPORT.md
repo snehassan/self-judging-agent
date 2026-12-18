@@ -6,8 +6,8 @@
 
 An LLM agent in a long conversation can't keep every turn in context, so it has to decide what to remember. We set out to show that memory gets better when the model judges what it stores: one self-judge, or several models debating each entry. It doesn't. We then found what does work, and that the usual way of testing it overstates how well it works.
 
-1. **Self-judging and debate don't help, and we show why.** Tracing every lost item through the memory's history, 84 of 138 were never proposed to memory in the first place; the judge rejected 1. Debate between three models behaved like a majority vote at three times the cost (32% recall vs 31% for a single judge). Memories the model writes itself, judged or not, recall 35–40% of planted items.
-2. **Keeping raw turns and searching them works, but standard questions overstate it.** An archive of old turns searched with the question matches full-context recall (75% vs 74%) with a third of the context. But questions that reuse the answer's own words make keyword search look easy: the answer turn is the top match for the median question. Reworded to avoid those words, the same design falls to 37%, below a running summary. The same check on LoCoMo and LongMemEval shows their questions share words with the evidence at least as much as our original ones do, so keyword search finds their evidence easily too.
+1. **Self-judging and debate don't help, and we show why.** Tracing every lost item through the memory's history, 62% were never proposed to memory in the first place; the judge rejected 1–2 of about 260. Debate between three models behaved like a majority vote at more than three times the calls (34–36% recall, the same as a single strict judge at 35%). Memories the model writes itself, judged or not, recall 35–40% of planted items.
+2. **Keeping raw turns and searching them works, but standard questions overstate it.** An archive of old turns searched with the question matches full-context recall (75% vs 74%) with a third of the context. But questions that reuse the answer's own words make keyword search look easy: the answer turn is the top match for the median question. Reworded to avoid those words, the same design falls to 37%, below a running summary. The same holds on LongMemEval: rewording its questions the same way drops keyword retrieval from 74% to 20%, while a reader given the evidence still answers all of them.
 3. **A cheap, known fix recovers most of the loss.** LLM query expansion and rank fusion are established techniques; combined in the simplest way, one model call guesses the words the answer turn probably used. Ranked separately from the question and interleaved with it, question first, these lift reworded recall from 37% to 55%, with no cost on the original questions (76%), for about 1,000 tokens per conversation. Adding the guessed words to the question instead loses 7 points on the original questions.
 
 The remaining gap to full context (55% vs 80% on reworded questions) is mostly facts and reasons. Two weaknesses no design fixes: rules stated once are often not applied later, even with full context (50%), and designs that retrieve more also repeat more planted false notes, which warning the model does not prevent.
@@ -42,7 +42,7 @@ Each conversation is generated 8 times with different seeds (40 conversations, 4
 | d5am | d5a, plus one model call that guesses words the answer turn probably used; the question and the guessed words are ranked separately and the two rankings interleaved, question first |
 | full | the whole conversation |
 
-Also tested along the way: a strict self-judge (d2s), three-model debate (d3), a layered memory with a written core plus the archive (d5), and several search variants (section 4).
+Also in the results table: a strict self-judge (d2s: same store, stricter judge prompt) and three-model debate (d3: Qwen, Llama and Gemma vote on each proposal, argue over splits, and vote again). Tested along the way: a layered memory with a written core plus the archive (d5), and several search variants (section 4).
 
 ## Results
 
@@ -53,6 +53,8 @@ Recall, mean ± sd over 8 seeds:
 | d0: recent turns | 26% ± 3 | 28% ± 4 | 0 |
 | d1: running summary | 40% ± 4 | 40% ± 6 | 17k |
 | d2r: self-judged store | 38% ± 5 | 35% ± 6 | 68k |
+| d2s: strict self-judge | 35% ± 7 | 35% ± 4 | 55k |
+| d3: three-model debate | 34% ± 6 | 36% ± 8 | 196k |
 | d5a: archive + keyword search | 75% ± 4 | 37% ± 4 | 0 |
 | **d5am: archive + merged search** | **76% ± 5** | **55% ± 6** | 1k |
 | full context | 74% ± 3 | 80% ± 2 | 0 |
@@ -71,16 +73,17 @@ By item type, reworded questions:
 
 ### 1. Self-judging fails before the judge is involved
 
-Loss attribution traces each missed item through the memory's history: was it proposed, stored, pruned, present at question time? In the strict self-judged store (d2s, earlier 4-seed bench), of 138 misses:
+Loss attribution traces each missed item through the memory's history: was it proposed, stored, pruned, present at question time? Misses on the final 8-seed bench (400 questions per set):
 
-| where the item was lost | self-judge (d2s) | debate (d3) |
-|---|---|---|
-| never proposed to memory | 84 | 88 |
-| stored, then pruned | 28 | 22 |
-| in context, answered wrong | 25 | 27 |
-| rejected by the judge | **1** | **0** |
+| where the item was lost | d2s, original | d2s, reworded | d3, original | d3, reworded |
+|---|---|---|---|---|
+| never proposed to memory | 165 | 161 | 156 | 158 |
+| stored, then pruned | 48 | 54 | 46 | 44 |
+| in context, answered wrong | 47 | 43 | 60 | 51 |
+| rejected by the judge | **1** | **2** | **2** | **1** |
+| total missed | 261 | 260 | 264 | 254 |
 
-A better judge can only recover the last row. The three debate judges disagreed on 36% of proposals, but in 607 of 630 two-to-one splits the majority held, so debate behaved like a majority vote at three times the calls. Asking the writer to save reasons and dependencies (d2r) helped a little; it still saves *what* (dates, settings) more often than *why*. Each compaction is a chance to lose something, and over 100 turns the losses add up: d1 and d2r stay near 40% on both question sets.
+A better judge can only recover the last row. The judges are not idle: debate rejected 858 of 8,006 proposals across the two runs. But almost none of the rejected entries were ones the questions later asked about. The three judges disagreed on 36% of proposals, and in 2,672 of 2,776 two-to-one splits (96%) the majority held after the second round, so debate behaved like a majority vote at 90 calls and about 200k input tokens per conversation, against 27 calls and 55k for one judge. Asking the writer to save reasons and dependencies (d2r) helped a little; it still saves *what* (dates, settings) more often than *why*. Each compaction is a chance to lose something, and over 100 turns the losses add up: d1 and d2r stay near 40% on both question sets.
 
 ### 2. Raw-turn retrieval matches full context on the standard questions
 
@@ -102,6 +105,17 @@ Full context does not lose recall on the reworded questions (74% → 80%), so th
 | LongMemEval-S (479 questions) | 490 messages | 3.8 | 1 | 80% | 5% |
 
 Both look like our original questions, not our reworded ones, with haystacks 5–7× larger. In LongMemEval-S the evidence message is the top keyword match for the median question among about 490 messages. So on these benchmarks, as on our original questions, keyword search finds the evidence easily, and a reworded split would show how much each memory design depends on that. Caveats: LongMemEval messages are long, which gives more words to match; we count the best-ranked evidence message, while LongMemEval's own retrieval metrics count all evidence (on which BM25 trails dense retrievers, see Related work); and this measures how easily the evidence is found, not how well any system answers.
+
+**The same drop on LongMemEval.** We reworded LongMemEval-S questions with the same protocol (`bench/lme.py`): questions of the three single-detail types, rewritten by the model to share at most one word with any evidence message, with a second call confirming the meaning is unchanged (123 of 192 kept). A pair counts as valid if a reader given only the evidence sessions answers both versions and a reader with no memory answers neither (89 pairs). Every design gets 4,000 tokens of a ~115k-token history; answers are graded by Qwen3-8B with a prompt modelled on LongMemEval's, so the scores are not comparable to its leaderboard.
+
+| design | original | reworded |
+|---|---|---|
+| evidence only | 100% | 100% |
+| d0: recent turns | 11% | 11% |
+| d5a: archive + keyword search | **74%** | **20%** |
+| d5am: archive + merged search | 73% | 35% |
+
+The drop is the same on the 42 pairs that a stricter second judge (Gemma-3-12B) also accepts as unchanged in meaning: 74% → 19%. So on a public benchmark too, keyword retrieval looks strong because the questions reuse the evidence's words, and merged expansion recovers only part of the loss.
 
 ### 4. Guessed words, ranked separately, recover most of it
 
@@ -154,7 +168,7 @@ We LoRA-fine-tuned Qwen3-4B on 433 memory decisions written by Qwen3-8B with pri
 - **Synthetic conversations from one model family.** The conversations are generated by Qwen3-8B and answered by Qwen3-8B. Real conversations are messier, and a stronger answering model would change the rule and poison numbers.
 - **One budget.** All results use a 4,000-token context against conversations of about 9–17k tokens. The ordering may change at other ratios.
 - **Keyword grading.** Checks are strict keyword matches. They undercount correct answers phrased differently; we read full context's failed reason and relationship answers and fixed the checks and questions that were at fault.
-- **Mixed bench versions.** Sections 1, 5 (the caution header) and 6 (the writer inside the store) come from the earlier 4-seed bench with original questions only. The main results table is the final 8-seed bench.
+- **Mixed bench versions.** Section 5 (the caution header) and section 6 (the writer inside the store) come from the earlier 4-seed bench with original questions only. The main results table and section 1 use the final 8-seed bench.
 - **Small held-out set for fine-tuning:** 160 questions, sd about 10 points on reworded questions.
 
 ## What we'd do next
@@ -162,4 +176,3 @@ We LoRA-fine-tuned Qwen3-4B on 433 memory decisions written by Qwen3-8B with pri
 1. **Embedding search merged with keyword search.** The largest remaining gap to full context is facts (60% vs 95% on reworded questions), the case a semantic search should help most. The merged ranking already takes any number of rankings.
 2. **Keep false notes out of the archive at write time.** Labelling them at answer time failed; a check when a turn is archived (relayed, unverified, contradicted later) could exclude or down-rank them.
 3. **Rules as a separate, always-included list.** Rules are short and few; pinning them in context is cheap, and no design currently keeps them reliably.
-4. **Rerun the self-judging and debate designs on the final bench**, so every number in the report comes from the same 8 seeds and both question sets.

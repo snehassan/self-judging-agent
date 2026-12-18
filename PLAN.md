@@ -333,3 +333,44 @@ Results files: `eval_20261217_154202` (full, original), `155114` (full, reworded
 - Caveats: LongMemEval messages are long (more words to match); for multi-evidence questions only the best-ranked evidence counts. This measures how easy keyword search finds the evidence, not answer accuracy; the papers' own retrieval baselines should be checked against it.
 
 Results: `/local/tmp/c_snehah/ext/overlap.txt` on the cluster (datasets downloaded there, not in the repo).
+
+## Reworded LongMemEval: the same drop on a public benchmark (2026-12-18)
+
+`bench/lme.py` applies our rewording protocol to LongMemEval-S (cleaned), questions of the three single-detail types (single-session-user, single-session-assistant, knowledge-update; 192 with flagged evidence).
+- **Rewording:** Qwen3-8B rewrites each question to avoid its words shared with the evidence; kept if it shares ≤ 1 word with every evidence message and a second Qwen call confirms it asks for exactly the same information. 123 kept (13 rejected for changed meaning). Stored in `data/external/longmemeval_reworded.json`.
+- **Strict subset:** Gemma-3-12B also judges each rewording; it rejects too much (3 of 4 good test rewordings) but catches vague ones, so its 52 approvals form a conservative subset. Llama-3.1-8B rejected 122 of 123 and was not used.
+- **Valid pairs:** the evidence-only reader (LongMemEval oracle sessions) answers both versions, and a reader with no memory answers neither: 89 of 123.
+- **Designs:** 4,000-token budget against ~115k-token histories. Answers graded yes/no by Qwen3-8B with a prompt modelled on LongMemEval's (not their GPT-4o judge).
+
+Keyword search (no model calls): original questions share 4.2 words with the evidence, median rank 1, top 5 for 88%; reworded share 0.5, median rank 15, top 5 for 7%, no shared word for 52%.
+
+| design | valid pairs (n=89): original → reworded | strict subset (n=42) | all pairs (n=123) |
+|---|---|---|---|
+| no memory | 0% → 0% | 0% → 0% | 5% → 5% |
+| evidence only (oracle) | 100% → 100% | 100% → 100% | 89% → 83% |
+| d0 recent turns | 11% → 11% | 7% → 10% | 15% → 13% |
+| d5a archive + keyword search | **74% → 20%** | **74% → 19%** | 71% → 20% |
+| d5am archive + merged search | 73% → 35% | 69% → 33% | 72% → 32% |
+
+- **The effect replicates.** On LongMemEval, keyword retrieval answers 74% of the original questions and 20% of the same questions reworded, while a reader given the evidence answers both. The strict subset gives the same drop (−55), so vague rewordings don't explain it.
+- Merged query expansion recovers part of it (+15 points over d5a on reworded questions), less than on our bench (+18), and costs nothing on the original questions.
+- Missing: a written-memory design (d1) on these histories, to show it doesn't drop. Its compaction calls over 115k-token histories are expensive; not run.
+
+Results: `results/lme_20261218_093428.jsonl`.
+
+## Self-judging and debate on the final 8-seed bench (2026-12-18)
+
+Reran d2s and d3 on all 8 seeds, both question sets (results/eval_20261218_125654 original,
+eval_20261218_125839 reworded; QWEN_PORTS=8000,8005, Llama on 8001, Gemma on 8002).
+
+| design | original | reworded | calls / conv | input tokens / conv |
+|---|---|---|---|---|
+| d2s | 35% ± 7 | 35% ± 4 | 27 | 55k |
+| d3 | 34% ± 6 | 36% ± 8 | 90–93 | 196–203k |
+
+Same as d2r (38 / 35), below d1 (40 / 40). Loss attribution, misses out of 400:
+never proposed 156–165, pruned 44–54, answered wrong 43–60, rejected by judge 1–2.
+Debate: judges disagreed on 36% of 8,006 proposals; majority held in 2,672 of 2,776
+2-1 splits (96%). d3 rejected 858 proposals, almost none of them probed items.
+The earlier 4-seed conclusion holds: the loss is upstream of the judge.
+REPORT section 1 and the results table now use these numbers.
