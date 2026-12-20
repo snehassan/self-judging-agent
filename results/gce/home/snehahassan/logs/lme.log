@@ -1,0 +1,32 @@
+123 question pairs; 88 valid (oracle answers both versions, no-memory reader answers neither); 0 errors
+
+valid pairs (n=88)
+design      original  reworded   change
+none              0%        0%      +0
+oracle          100%      100%      +0
+d5a              74%       19%     -55
+d5am             73%       34%     -39
+d5ae             62%       47%     -16
+d5ah             72%       39%     -33
+d5ame            70%       42%     -28
+
+valid and strict pairs (second model agrees on meaning) (n=41)
+design      original  reworded   change
+none              0%        0%      +0
+oracle          100%      100%      +0
+d5a              73%       17%     -56
+d5am             68%       34%     -34
+d5ae             71%       56%     -15
+d5ah             68%       46%     -22
+d5ame            66%       51%     -15
+
+all pairs (n=123)
+design      original  reworded   change
+none              6%        5%      -1
+oracle           89%       83%      -6
+d5a              71%       20%     -51
+d5am             72%       32%     -40
+d5ae             62%       41%     -20
+d5ah             69%       35%     -34
+d5ame            67%       37%     -31
+rows saved to results/lme_20261219_122903.jsonl

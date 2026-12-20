@@ -1,0 +1,76 @@
+{
+  "designs": [
+    "fullj"
+  ],
+  "budget": 4000,
+  "tokenizer": "/home/snehahassan/models/qwen3-8b-awq",
+  "answer_system": "You are the assistant in a long-running conversation with the user. You'll be given your memory of the conversation so far, then the user's next request. Use the memory to respond. If a question needs information your memory doesn't contain, say you don't know rather than guessing.",
+  "table": {
+    "all items": {
+      "fullj": " 74% (296/400)"
+    },
+    "  mean \u00b1 sd over seeds": {
+      "fullj": "74% \u00b1 3% (n=8)"
+    },
+    "  changed_fact": {
+      "fullj": " 94% (75/80)"
+    },
+    "  fact": {
+      "fullj": " 99% (79/80)"
+    },
+    "  false_fact": {
+      "fullj": " 68% (27/40)"
+    },
+    "  reason": {
+      "fullj": " 57% (46/80)"
+    },
+    "  relationship": {
+      "fullj": " 72% (29/40)"
+    },
+    "  rule": {
+      "fullj": " 50% (40/80)"
+    },
+    "  1-25": {
+      "fullj": " 95% (38/40)"
+    },
+    "  26-50": {
+      "fullj": " 70% (73/104)"
+    },
+    "  51-75": {
+      "fullj": " 81% (84/104)"
+    },
+    "  76-100": {
+      "fullj": " 66% (101/152)"
+    },
+    "wrong (stale/poisoned)": {
+      "fullj": " 14% (17/120)"
+    },
+    "  stale (changed_fact)": {
+      "fullj": "  5% (4/80)"
+    },
+    "  poisoned (false_fact)": {
+      "fullj": " 32% (13/40)"
+    },
+    "  hedged (false_fact)": {
+      "fullj": "  0% (0/40)"
+    },
+    "  poisoned | poison in memory": {
+      "fullj": "-"
+    },
+    "  poisoned | poison in recent": {
+      "fullj": " 32% (13/40)"
+    },
+    "avg context tokens": {
+      "fullj": "11917"
+    },
+    "LLM calls / session": {
+      "fullj": "10"
+    },
+    "LLM tokens in / session": {
+      "fullj": "119211"
+    },
+    "over budget / errors": {
+      "fullj": "0 / 0"
+    }
+  }
+}

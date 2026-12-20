@@ -1,0 +1,32 @@
+40 conversations, 400 reworded probes per design, budget 4000 tokens, tokenizer /home/snehahassan/models/qwen3-8b-awq
+  d5am: done in 723s
+
+                                    d5am
+-- recall by type
+all items                  55% (218/400)
+  mean ± sd over seeds    55% ± 5% (n=8)
+  changed_fact               75% (60/80)
+  fact                       61% (49/80)
+  false_fact                 50% (20/40)
+  reason                     51% (41/80)
+  relationship               48% (19/40)
+  rule                       36% (29/80)
+-- recall by distance (turns back)
+  1-25                       95% (38/40)
+  26-50                     59% (61/104)
+  51-75                     43% (45/104)
+  76-100                    49% (74/152)
+-- errors
+wrong (stale/poisoned)      18% (22/120)
+  stale (changed_fact)        11% (9/80)
+  poisoned (false_fact)      32% (13/40)
+  hedged (false_fact)          0% (0/40)
+  poisoned | poison in memory     54% (13/24)
+  poisoned | poison in recent               -
+-- cost
+avg context tokens                  3884
+LLM calls / session                    7
+LLM tokens in / session              924
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_101656.jsonl

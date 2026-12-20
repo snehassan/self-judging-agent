@@ -1,0 +1,96 @@
+== 08:18 d5am original
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_082958.jsonl
+== 08:29 d5amj original
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_085005.jsonl
+== 08:50 d5amjl original
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_091001.jsonl
+== 09:10 d5ae original
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_092043.jsonl
+== 09:20 d5ah original
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_093127.jsonl
+== 09:31 d5ame original
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_094334.jsonl
+== 09:43 full original
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_095021.jsonl
+== 09:50 fullj original
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_100448.jsonl
+== 10:04 d5am reworded
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_101656.jsonl
+== 10:16 d5amj reworded
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_103710.jsonl
+== 10:37 d5amjl reworded
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_105717.jsonl
+== 10:57 d5ae reworded
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_110807.jsonl
+== 11:08 d5ah reworded
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_111856.jsonl
+== 11:18 d5ame reworded
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_113112.jsonl
+== 11:31 full reworded
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_113807.jsonl
+== 11:38 fullj reworded
+over budget / errors               0 / 0
+
+rows saved to results/eval_20261219_115123.jsonl
+== 11:51 lme
+valid pairs (n=88)
+design      original  reworded   change
+none              0%        0%      +0
+oracle          100%      100%      +0
+d5a              74%       19%     -55
+d5am             73%       34%     -39
+d5ae             62%       47%     -16
+d5ah             72%       39%     -33
+d5ame            70%       42%     -28
+
+valid and strict pairs (second model agrees on meaning) (n=41)
+design      original  reworded   change
+none              0%        0%      +0
+oracle          100%      100%      +0
+d5a              73%       17%     -56
+d5am             68%       34%     -34
+d5ae             71%       56%     -15
+d5ah             68%       46%     -22
+d5ame            66%       51%     -15
+
+all pairs (n=123)
+design      original  reworded   change
+none              6%        5%      -1
+oracle           89%       83%      -6
+d5a              71%       20%     -51
+d5am             72%       32%     -40
+d5ae             62%       41%     -20
+d5ah             69%       35%     -34
+d5ame            67%       37%     -31
+rows saved to results/lme_20261219_122903.jsonl
+ALL_DONE
