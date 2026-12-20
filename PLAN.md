@@ -374,3 +374,12 @@ Debate: judges disagreed on 36% of 8,006 proposals; majority held in 2,672 of 2,
 2-1 splits (96%). d3 rejected 858 proposals, almost none of them probed items.
 The earlier 4-seed conclusion holds: the loss is upstream of the judge.
 REPORT section 1 and the results table now use these numbers.
+
+## Embeddings and an answer-time conflict judge (2026-12-19/20, Google Cloud L4)
+
+The cluster was unreachable from 2026-12-18, so these ran on a GCE g2-standard-8 (1× L4, vLLM 0.35, Qwen3-8B-AWQ plus Qwen3-Embedding-0.6B). d5am rerun there: 76% ± 4 / 55% ± 5, the same means as on the cluster.
+
+- **Embeddings** (`designs/embed.py`, `designs/d5_dense.py`): d5ae 70/59, d5ah 77/59, d5ame 78/62 (original/reworded). d5ame is the new best retrieval design (+7 reworded over d5am); the gain is mostly reasons, while facts don't improve. Reworded LongMemEval (88 valid pairs): d5ae 62→47, d5ame 70→42, d5am 73→34, d5a 74→19.
+- **Conflict judge** (`designs/d6_conflict.py`, `bench/compare_judge.py`): d5amj 75/53, d5amjl 75/54, d5amjt 76/53, fullj 74/81, fulljt 74/82. The non-thinking judge barely fires. In thinking mode it flags about half of the conflicts but often trusts the false value. Every judged retrieval design loses 4–5 points on rules, from the 170-token reserve. Paired: fulljt +19/−7, d5amjt +14/−20 over 800 questions.
+- **Bench flaw found:** in s4_p1 (offsite budget) the generated user acts on the forwarded 15 lakh note, so later turns endorse the false value. All 7 of d5amjt's poisoned answers on the original questions are this item.
+- Results in `results/gce/`; scripts in `scripts/gce_*.sh`. The VM (sja-l4) was deleted after these runs.

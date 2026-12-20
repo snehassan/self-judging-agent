@@ -64,15 +64,31 @@ def with_neighbors(order: list[int], n_docs: int, top: int) -> list[int]:
     return out
 
 
-def search_archive(query: str | list[str], archive: list[dict], budget: int, count,
+def query_text(q: str | tuple[str, str]) -> str:
+    return q[1] if isinstance(q, tuple) else q
+
+
+def rank(q: str | tuple[str, str], texts: list[str]) -> list[int]:
+    """A plain string is a keyword (BM25) query; ("dense", text) ranks by embedding similarity."""
+    if isinstance(q, tuple):
+        kind, text = q
+        if kind != "dense":
+            raise ValueError(f"unknown query kind {kind!r}")
+        from designs.embed import dense_rank  # needs numpy and an embedding server
+        return dense_rank(text, texts)
+    return [i for _, i in bm25_rank(q, texts)]
+
+
+def search_archive(query, archive: list[dict], budget: int, count,
                    neighbors_of_top: int = 0) -> str:
     """The archived turns that best match the query, within `budget` tokens, in turn order.
+    A query is a string (keyword search) or ("dense", text) (embedding search, designs/embed.py).
     With several queries, each is ranked separately and the rankings are interleaved
     (the first query leads), so a later query can add turns but never displace the first's.
     With neighbors_of_top=k, the turns next to the k best hits come right after them."""
     texts = [f"[turn {t['turn']}] {render_turn(t)}" for t in archive]
-    queries = [query] if isinstance(query, str) else [q for q in query if q.strip()]
-    order = interleave([[i for _, i in bm25_rank(q, texts)] for q in queries])
+    queries = [query] if isinstance(query, (str, tuple)) else list(query)
+    order = interleave([rank(q, texts) for q in queries if query_text(q).strip()])
     if neighbors_of_top:
         order = with_neighbors(order, len(texts), neighbors_of_top)
     chosen, used = [], 0

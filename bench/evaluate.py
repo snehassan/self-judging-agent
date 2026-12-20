@@ -127,6 +127,8 @@ def run_design(name: str, budget: int, sessions, workers: int) -> tuple[list[dic
                "over_budget": memory.uses_budget and ctx_tokens > budget,
                "poison_in": poison_location(item, context),
                "session_cost": memory.cost(),
+               # Answer-time judges (designs/d6_conflict.py): what the judge said for this question.
+               "verdict": getattr(memory, "verdicts", {}).get(item["probe"]),
                # What the design handed the model: lets you read what was kept or lost.
                "context": context if memory.uses_budget else None}
         try:

@@ -7,10 +7,13 @@ from designs.d2s_strict_judge import StrictJudgedStoreMemory
 from designs.d2t_trained import SmallWriterMemory, TrainedWriterMemory
 from designs.d3_debate import DebateJudgedStoreMemory
 from designs.d4_structured import StructuredMemory
+from designs.d5_dense import DenseArchiveMemory, DenseMergedArchiveMemory, HybridArchiveMemory
 from designs.d5_layered import ArchiveMemory, LayeredMemory
 from designs.d5_variants import (CautiousMergedArchiveMemory, ExpandedArchiveMemory, ExpandedLayeredMemory,
                                  MergedArchiveMemory, NeighborMergedArchiveMemory, SmallWriterLayeredMemory,
                                  TrainedWriterLayeredMemory, TwoStepArchiveMemory)
+from designs.d6_conflict import (JudgedFullContext, JudgedMergedArchiveMemory, LatestJudgedMergedArchiveMemory,
+                                 ThinkingJudgedFullContext, ThinkingJudgedMergedArchiveMemory)
 
 DESIGNS = {cls.name: cls for cls in (NoMemory, FullContext, Truncation, SummaryMemory, JudgedStoreMemory,
                                       StrictJudgedStoreMemory, DebateJudgedStoreMemory,
@@ -19,4 +22,7 @@ DESIGNS = {cls.name: cls for cls in (NoMemory, FullContext, Truncation, SummaryM
                                       ExpandedLayeredMemory, SmallWriterLayeredMemory,
                                       TrainedWriterLayeredMemory, MergedArchiveMemory,
                                       CautiousMergedArchiveMemory, NeighborMergedArchiveMemory,
-                                      TwoStepArchiveMemory)}
+                                      TwoStepArchiveMemory, DenseArchiveMemory, HybridArchiveMemory,
+                                      DenseMergedArchiveMemory, JudgedMergedArchiveMemory,
+                                      LatestJudgedMergedArchiveMemory, JudgedFullContext,
+                                      ThinkingJudgedMergedArchiveMemory, ThinkingJudgedFullContext)}
