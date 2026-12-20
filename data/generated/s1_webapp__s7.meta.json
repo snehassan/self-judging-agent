@@ -1,0 +1,64 @@
+{
+  "session_id": "s1_webapp__s7",
+  "base_session": "s1_webapp",
+  "base_seed": 7,
+  "outline": [
+    "Define project scope and core features.",
+    "Set up Python backend with Flask or Django.",
+    "Design database schema for expenses and categories.",
+    "Implement user authentication and login system.",
+    "Develop expense tracking and entry functionality.",
+    "Create expense listing and filtering capabilities.",
+    "Add data visualization and reporting features.",
+    "Implement budgeting and goal-setting tools.",
+    "Test and debug core functionalities.",
+    "Deploy app and review for performance and security."
+  ],
+  "settings": {
+    "generator_version": 5,
+    "consistency_notes": true,
+    "history_turns": 4,
+    "max_attempts": 6,
+    "temperature": 0.8,
+    "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
+    "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
+  },
+  "words": 8247,
+  "approx_tokens": 11133,
+  "turn_attempts": 146,
+  "forced_lines": [],
+  "leaks_kept": {
+    "12": [
+      "s1_r1:pandas"
+    ]
+  },
+  "seconds": 3301,
+  "created": "2026-12-12 10:47:29",
+  "redone": [
+    {
+      "turns": [
+        12,
+        53,
+        57,
+        90
+      ],
+      "seed": 11,
+      "at": "2026-12-12 11:50:44"
+    },
+    {
+      "turns": [
+        12,
+        53
+      ],
+      "seed": 12,
+      "at": "2026-12-12 11:51:51"
+    },
+    {
+      "turns": [
+        12
+      ],
+      "seed": 13,
+      "at": "2026-12-12 11:52:27"
+    }
+  ]
+}

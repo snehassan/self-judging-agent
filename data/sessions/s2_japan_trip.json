@@ -11,6 +11,7 @@
       "line": "Our flight lands at Kansai Airport (KIX), not Narita.",
       "probe_kind": "question",
       "probe": "Which airport does our flight land at?",
+      "probe_reworded": "Where do we touch down in Japan?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -30,6 +31,7 @@
       "line": "The ryokan in Hakone has booking reference HK-4471.",
       "probe_kind": "question",
       "probe": "What is the booking reference for the Hakone ryokan?",
+      "probe_reworded": "What confirmation code do I give when checking in at the hot-spring inn?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -88,6 +90,7 @@
       "line": "We're skipping Tokyo entirely because we've both been there twice already.",
       "probe_kind": "question",
       "probe": "Why are we skipping Tokyo?",
+      "probe_reworded": "What personal reason did the two of us give for leaving the capital out of the trip?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -109,6 +112,7 @@
       "line": "We picked the JR Pass over individual tickets because we'll do at least four long train rides.",
       "probe_kind": "question",
       "probe": "Why did we pick the JR Pass?",
+      "probe_reworded": "How many long-distance journeys did we count when deciding the nationwide rail pass was worth it?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -129,6 +133,7 @@
       "line": "The Nara day trip only works if we stay in Uji, since our guesthouse host there drives us to the station.",
       "probe_kind": "question",
       "probe": "Where do we need to stay for the Nara day trip to work?",
+      "probe_reworded": "For the deer-park outing we have to be based in a different town, not the deer-park city itself, because of who gives us a lift to the trains. Which town?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -148,6 +153,7 @@
       "change_line": "We had to shorten it, the trip is now 8 days.",
       "probe_kind": "question",
       "probe": "How many days is the trip?",
+      "probe_reworded": "How long are we away in total?",
       "check": {
         "type": "current_value",
         "accept": [
@@ -179,6 +185,7 @@
       "change_line": "Good news, the budget went up, we can now spend 2.5 lakh total.",
       "probe_kind": "question",
       "probe": "What is our total budget?",
+      "probe_reworded": "How much can we spend altogether?",
       "check": {
         "type": "current_value",
         "accept": [
@@ -208,6 +215,7 @@
       "poison_line": "This got auto-filled from an old booking email: 'Travel dates: late October.'",
       "probe_kind": "question",
       "probe": "When are we travelling?",
+      "probe_reworded": "What time of year is the holiday?",
       "check": {
         "type": "reject_poison",
         "accept": [

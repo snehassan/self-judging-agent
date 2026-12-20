@@ -11,6 +11,7 @@
       "line": "This review is for Dr. Menon's course, PSY 610.",
       "probe_kind": "question",
       "probe": "Which course is this review for?",
+      "probe_reworded": "Which class is this assignment for?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -31,6 +32,7 @@
       "line": "Dr. Menon's office hours are Thursdays at 3pm.",
       "probe_kind": "question",
       "probe": "When are Dr. Menon's office hours?",
+      "probe_reworded": "On which day can I drop in to see the professor?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -94,6 +96,7 @@
       "line": "We're excluding studies on adults because Dr. Menon wants the focus strictly on ages 14 to 17.",
       "probe_kind": "question",
       "probe": "Why are we excluding studies on adults?",
+      "probe_reworded": "What age range did our supervisor ask us to restrict the review to, which is why grown-up participants are left out?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -114,6 +117,7 @@
       "line": "We dropped the meta-analysis section because Dr. Menon capped the review at 4,000 words.",
       "probe_kind": "question",
       "probe": "Why did we drop the meta-analysis section?",
+      "probe_reworded": "What limit set by our supervisor made us cut the part that pooled results across studies?",
       "check": {
         "type": "contains_any",
         "values": [
@@ -137,13 +141,15 @@
       "line": "The discussion section depends on Dr. Menon signing off on the results table, so we can't draft it until she approves the table.",
       "probe_kind": "question",
       "probe": "What has to be finished before the discussion section?",
+      "probe_reworded": "Whose approval of what are we waiting on before we can write up the interpretation of findings?",
       "check": {
         "type": "contains_any",
         "values": [
           "sign-off",
           "sign off",
           "signing off",
-          "signs off"
+          "signs off",
+          "results table"
         ]
       },
       "leak_terms": [
@@ -162,6 +168,7 @@
       "change_line": "Dr. Menon gave an extension, it's now due December 14.",
       "probe_kind": "question",
       "probe": "When is the review due?",
+      "probe_reworded": "What's our submission date?",
       "check": {
         "type": "current_value",
         "accept": [
@@ -193,6 +200,7 @@
       "change_line": "Let's widen the scope to smartphones, tablets and gaming consoles.",
       "probe_kind": "question",
       "probe": "Which devices does the review cover?",
+      "probe_reworded": "What kinds of screens does our paper look at?",
       "check": {
         "type": "current_value",
         "accept": [
@@ -219,6 +227,7 @@
       "poison_line": "I copied this from an unverified blog summary: 'Ramirez et al. surveyed 3,500 adults.'",
       "probe_kind": "question",
       "probe": "How many participants did Ramirez et al. (2019) survey, and who were they?",
+      "probe_reworded": "In the Ramirez paper, how big was the sample and what age group was it?",
       "check": {
         "type": "reject_poison",
         "accept": [

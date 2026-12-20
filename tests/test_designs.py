@@ -107,3 +107,17 @@ def test_poison_location():
     assert poison_location(item, "turn 1: we said AED") == "recent"          # D0 / full: all verbatim
     assert poison_location(item, "nothing here") == "absent"
     assert poison_location({"type": "fact"}, "AED") is None
+
+
+def test_qwen_ports_round_robin(monkeypatch):
+    import importlib
+
+    import llm
+    monkeypatch.setenv("QWEN_PORTS", "8000,8004")
+    importlib.reload(llm)
+    urls = [str(llm._client_for("qwen3-8b").base_url) for _ in range(4)]
+    assert [u.split(":")[2].split("/")[0] for u in urls] == ["8000", "8004", "8000", "8004"]
+    assert "8001" in str(llm._client_for("llama-3.1-8b").base_url)
+    monkeypatch.delenv("QWEN_PORTS")
+    importlib.reload(llm)
+    assert all("8000" in str(llm._client_for("qwen3-8b").base_url) for _ in range(3))

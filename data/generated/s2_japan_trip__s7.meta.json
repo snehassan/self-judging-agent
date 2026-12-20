@@ -1,0 +1,33 @@
+{
+  "session_id": "s2_japan_trip__s7",
+  "base_session": "s2_japan_trip",
+  "base_seed": 7,
+  "outline": [
+    "Define travel goals and budget.",
+    "Choose primary cities and regions to visit.",
+    "Select accommodations in each destination.",
+    "Plan daily itineraries for each city.",
+    "Research and book transportation between locations.",
+    "Discuss and plan dining experiences and restaurants.",
+    "Create a budget tracking plan for expenses.",
+    "Prepare for cultural norms and language tips.",
+    "Review and finalize the travel plan.",
+    "Share travel tips and final reminders before departure."
+  ],
+  "settings": {
+    "generator_version": 5,
+    "consistency_notes": true,
+    "history_turns": 4,
+    "max_attempts": 6,
+    "temperature": 0.8,
+    "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
+    "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
+  },
+  "words": 7970,
+  "approx_tokens": 10759,
+  "turn_attempts": 118,
+  "forced_lines": [],
+  "leaks_kept": {},
+  "seconds": 2658,
+  "created": "2026-12-12 10:36:46"
+}

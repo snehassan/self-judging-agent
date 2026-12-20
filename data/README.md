@@ -75,6 +75,22 @@ Every design and baseline must ask probes with the same instruction, from
 single answer"; task probes get "do the task directly, don't ask clarifying questions".
 Without these, models list every common option and match checks by accident.
 
+## Reworded probes (`probe_reworded`, 2026-12-14)
+
+Most original probes reuse words from their planted line ("What port does the staging server
+use?" for "Our staging server runs on port 8742"). Keyword search can lean on that overlap.
+Real follow-up questions rarely repeat the wording of the turn that holds the answer.
+
+Every non-rule item now also has `probe_reworded`: the same question, asked without the
+planted line's content words. For a `changed_fact`, the words of the update line are avoided.
+At most one shared word is allowed, and only when the question can't be asked without it
+(e.g. "Ramirez"). `tests/test_overlap.py` enforces this.
+Rule probes are tasks that already share no words with the rule, so they have no rewording.
+
+- Run the evaluation with these questions: `python -m bench.evaluate ... --probes reworded`.
+- `python -m bench.overlap` shows how far the BM25 search rank of the answer turn falls
+  (no model needed).
+
 ## Baselines to run before any memory design
 
 - **No context:** answer every probe with no session at all. Any item that passes here is
@@ -127,3 +143,14 @@ The first baseline flagged 6 of 50 items. Fixes:
 Second baseline run (same day): all six fixed items scored 0/5. `s2_rel1` (stay in Kyoto
 for Nara) then scored 3/5, since it is the textbook answer, so it now depends on staying in Uji.
 `s3_r1` and `s4_r2` scored 1/5 each (chance hits) and were left as they are.
+
+### Rewritten reason and relationship probes (2026-12-17)
+
+Full context, which sees every turn, scored only 32% on the first reworded reason questions and 0% on the relationship ones, against 60% on the original wording. Its failed answers were generic ("F1 balances precision and recall") or literally right but not what we meant ("to see the deer park, stay in Nara"). 13 of the 15 were rewritten to ask what *we* said or decided, or for the specific detail (who, how many, what limit), still sharing at most one content word with the planted line. s1_y1 and s4_y1 are unchanged: full context already answered them.
+s3_rel1's check also accepts "results table": full context answered "awaiting Dr. Menon's approval of the results table", which the check missed. That changes s3_rel1's score on the original questions too; results from before this date undercount it slightly.
+
+### Seeds 9–12 added to the bench (2026-12-17)
+
+The bench is now seeds 0–3 and 9–12 of every session: 40 conversations, 400 questions per design. Seeds 4–8 stay fine-tuning data and are never evaluated (`BENCH_SEEDS` in `bench/evaluate.py`, checked by a test). The new conversations were generated with the current generator and the current poison positions.
+`s1_webapp__s9` is the seed-13 conversation: the real seed 9 got stuck restating planted answers (database path, pandas, INR) in 71 turns, against 0–3 in every other conversation. The bad file is backed up at `/local/tmp/c_snehah/gen_backup_20261217/` on the cluster.
+Results from before this date cover seeds 0–3 only and are not directly comparable to 8-seed results.

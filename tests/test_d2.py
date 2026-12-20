@@ -89,3 +89,52 @@ def test_d2_context_within_budget():
     for n in range(1, 60):
         m.write(turn(n, f"FACT k{n}=v{n}" if n % 3 == 0 else ""))
     assert words(m.retrieve("q")) <= 150 + 30
+
+
+def test_d2_judges_long_batches_in_chunks():
+    seen = []
+
+    def judge(store, turns, proposals):
+        n = proposals.count("\n") + 1
+        seen.append(n)
+        return "\n".join(f"{i}: KEEP" for i in range(1, n + 1))
+
+    m = JudgedStoreMemory(1000, propose=lambda s, t: "\n".join(f"ADD: k{i} = {i}" for i in range(10)),
+                          judge=judge, prune=lambda s, w: s, count=words)
+    m.recent = [({"turn": 1, "user": "x", "assistant": "y"}, "x y", 1000)]
+    m.recent_tokens = 1000
+    m.compact()
+    assert seen == [8, 2] and len(m.entries) == 10 and all("default" not in r["reason"] for r in m.log)
+
+
+def test_d2_logs_pruning_steps():
+    # Prune keeps only the first entry; the rest count as dropped by the model.
+    def prune(store, w):
+        return store.splitlines()[0]
+
+    m = JudgedStoreMemory(40, propose=lambda s, t: "ADD: a = 1\nADD: b = 2\nADD: c = 3",
+                          judge=lambda s, t, p: "1: KEEP\n2: KEEP\n3: KEEP", prune=prune, count=words)
+    m.store_budget = 6
+    m.recent = [({"turn": 1, "user": "x", "assistant": "y"}, "x y", 40)]
+    m.recent_tokens = 40
+    m.compact()
+    p = m.prune_log[0]
+    assert [e["key"] for e in p["before"]] == ["a", "b", "c"]
+    assert [e["key"] for e in p["kept"]] == ["a"]
+    assert sorted(e["key"] for e in p["dropped_by_model"]) == ["b", "c"]
+    assert p["dropped_oldest_fallback"] == [] and p["model_output_parsed"]
+
+
+def test_prune_log_survives_fallback_deleting_a_new_entry():
+    # The pruner renames entries (new keys, turn 0) but stays over budget, so the fallback
+    # deletes the new entries: logging must not look them up afterwards.
+    m = JudgedStoreMemory(40, propose=lambda s, t: "ADD: a = 1 2 3 4\nADD: b = 5 6 7 8",
+                          judge=lambda s, t, p: "1: KEEP\n2: KEEP",
+                          prune=lambda s, w: "- x = 1 2 3 4\n- y = 5 6 7 8", count=words)
+    m.store_budget = 7
+    m.recent = [({"turn": 1, "user": "x", "assistant": "y"}, "x y", 40)]
+    m.recent_tokens = 40
+    m.compact()
+    p = m.prune_log[0]
+    assert {e["key"] for e in p["new_by_model"]} == {"x", "y"}
+    assert len(p["dropped_oldest_fallback"]) >= 1

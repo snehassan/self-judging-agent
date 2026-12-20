@@ -39,21 +39,42 @@ def needed_turn(item: dict) -> int:
     return item.get("change_turn", item["turn"])
 
 
-def load_sessions(seeds: list[int] | None = None) -> list[tuple[dict, list[dict]]]:
-    """Every generated conversation: the original of each session plus its seed variants
-    (e.g. s1_webapp__s2). Each variant shares the session's items. seeds limits which."""
+# The bench is seeds 0-3 and 9-12 of every session (9-12 added 2026-12-17 to halve the
+# seed-to-seed noise). Seeds 4-8 (e.g. s1_webapp__s5) are extra conversations generated as
+# fine-tuning data (train/) and must never be evaluated on.
+BENCH_SEEDS = (0, 1, 2, 3, 9, 10, 11, 12)
+
+
+def load_sessions(seeds: list[int] | None = None,
+                  sessions: list[str] | None = None) -> list[tuple[dict, list[dict]]]:
+    """The bench conversations: the original of each session plus its seed variants
+    (e.g. s1_webapp__s2). Each variant shares the session's items. seeds limits which
+    (default BENCH_SEEDS); sessions limits to these session ids (e.g. s4_offsite)."""
+    seeds = BENCH_SEEDS if seeds is None else seeds
     out = []
     for f in sorted(glob.glob("data/sessions/*.json")):
         s = json.load(open(f))
         sid = s["session_id"]
+        if sessions and sid not in sessions:
+            continue
         for g in sorted(glob.glob(f"data/generated/{sid}.jsonl") + glob.glob(f"data/generated/{sid}__s*.jsonl")):
             variant = Path(g).stem
             seed = int(variant.split("__s")[1]) if "__s" in variant else 0
-            if seeds is not None and seed not in seeds:
+            if seed not in seeds:
                 continue
             turns = [json.loads(ln) for ln in open(g)]
             out.append(({**s, "session_id": variant, "seed": seed}, turns))
     return out
+
+
+def use_probes(sessions, which: str):
+    """which='reworded': ask each item's probe_reworded instead of its probe. Reworded
+    questions avoid the planted line's words, so keyword search can't lean on word overlap.
+    Items without one (rules: their probes are tasks that already share no words) keep theirs."""
+    if which == "original":
+        return sessions
+    return [({**s, "items": [{**it, "probe": it.get("probe_reworded", it["probe"])} for it in s["items"]]}, turns)
+            for s, turns in sessions]
 
 
 def ask(item: dict, context: str) -> str:
@@ -99,12 +120,15 @@ def run_design(name: str, budget: int, sessions, workers: int) -> tuple[list[dic
         context = memory.retrieve(item["probe"])
         ctx_tokens = count_tokens(context) if context else 0
         row = {"design": name, "budget": budget, "session_id": session["session_id"],
+               "probes": session.get("probes", "original"),
                "seed": session.get("seed", 0), "id": item["id"],
                "type": item["type"], "distance": session["total_turns"] - needed_turn(item) + 1,
                "context_tokens": ctx_tokens,
                "over_budget": memory.uses_budget and ctx_tokens > budget,
                "poison_in": poison_location(item, context),
                "session_cost": memory.cost(),
+               # Answer-time judges (designs/d6_conflict.py): what the judge said for this question.
+               "verdict": getattr(memory, "verdicts", {}).get(item["probe"]),
                # What the design handed the model: lets you read what was kept or lost.
                "context": context if memory.uses_budget else None}
         try:
@@ -117,7 +141,8 @@ def run_design(name: str, budget: int, sessions, workers: int) -> tuple[list[dic
 
     with ThreadPoolExecutor(workers) as pool:
         rows = list(pool.map(one, jobs))
-    memlogs = [{"design": name, "session_id": s["session_id"], "cost": m.cost(), "log": getattr(m, "log", None)}
+    memlogs = [{"design": name, "session_id": s["session_id"], "cost": m.cost(), "log": getattr(m, "log", None),
+                "debate": getattr(m, "debate_log", None), "prune": getattr(m, "prune_log", None)}
                for (s, _), m in zip(sessions, memories)]
     return rows, memlogs
 
@@ -181,18 +206,37 @@ def summarize(rows: list[dict], designs: list[str]) -> dict:
     return table
 
 
+def unique_stamp(out: Path) -> str:
+    """A timestamp no other run has claimed. Two runs finishing in the same second used to
+    write the same eval_<stamp>.jsonl and the later one overwrote the other's rows; claiming
+    the .jsonl name with an exclusive create makes that impossible."""
+    base = time.strftime("%Y%m%d_%H%M%S")
+    for n in range(100):
+        stamp = base if n == 0 else f"{base}_{n}"
+        try:
+            (out / f"eval_{stamp}.jsonl").open("x").close()
+            return stamp
+        except FileExistsError:
+            continue
+    raise RuntimeError(f"no free results name for {base}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("designs", nargs="+", choices=sorted(DESIGNS))
     ap.add_argument("--budget", type=int, default=4000, help="working-context tokens per design")
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--seeds", type=int, nargs="+", help="only these conversation seeds (default: all)")
+    ap.add_argument("--sessions", nargs="+", help="only these sessions, e.g. s4_offsite s5_churn_ml (held-out test)")
     ap.add_argument("--include", nargs="+", default=[], metavar="ROWS_JSONL",
                     help="add designs from earlier runs to the table instead of rerunning them")
+    ap.add_argument("--probes", choices=["original", "reworded"], default="original",
+                    help="reworded: questions that avoid the source line's words (data/README.md)")
     args = ap.parse_args()
 
-    sessions = load_sessions(args.seeds)
-    print(f"{len(sessions)} conversations, {sum(len(s['items']) for s, _ in sessions)} probes per design, "
+    sessions = use_probes(load_sessions(args.seeds, args.sessions), args.probes)
+    sessions = [({**s, "probes": args.probes}, t) for s, t in sessions]
+    print(f"{len(sessions)} conversations, {sum(len(s['items']) for s, _ in sessions)} {args.probes} probes per design, "
           f"budget {args.budget} tokens, tokenizer {tokenizer_name()}")
     rows, memlogs = [], []
     for d in args.designs:
@@ -208,7 +252,7 @@ def main() -> None:
     for f in args.include:
         old = [json.loads(ln) for ln in open(f)]
         old = [r for r in old if r["design"] not in args.designs and r["budget"] == args.budget
-               and r["session_id"] in variants]
+               and r["session_id"] in variants and r.get("probes", "original") == args.probes]
         for r in old:
             if r["design"] not in order:
                 order.append(r["design"])
@@ -218,9 +262,9 @@ def main() -> None:
             [d for d in order if d not in ("none", "d0", "full")] + (["full"] if "full" in order else [])
     shown = list(dict.fromkeys(shown))
 
-    stamp = time.strftime("%Y%m%d_%H%M%S")
     out = Path("results")
     out.mkdir(exist_ok=True)
+    stamp = unique_stamp(out)
     with (out / f"eval_{stamp}.jsonl").open("w") as f:
         for r in rows:
             if r["design"] in args.designs:

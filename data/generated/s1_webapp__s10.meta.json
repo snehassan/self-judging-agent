@@ -1,0 +1,44 @@
+{
+  "session_id": "s1_webapp__s10",
+  "base_session": "s1_webapp",
+  "base_seed": 10,
+  "outline": [
+    "Define project scope and core features.",
+    "Set up Python backend with Flask or Django.",
+    "Design database schema for expenses and users.",
+    "Implement user authentication and session management.",
+    "Develop expense tracking and categorization functionality.",
+    "Create frontend with HTML/CSS/JavaScript for user interface.",
+    "Integrate frontend with backend API for data flow.",
+    "Add filtering, sorting, and reporting features.",
+    "Implement data visualization and export capabilities.",
+    "Test, debug, and deploy the web app to a hosting service."
+  ],
+  "settings": {
+    "generator_version": 5,
+    "consistency_notes": true,
+    "history_turns": 4,
+    "max_attempts": 6,
+    "temperature": 0.8,
+    "user_system": "You are role-playing the USER in a long, realistic conversation with an AI assistant. Write only the user's next message: 1 to 3 sentences, casual and specific, moving the work forward. Don't repeat details from earlier messages. Don't write the assistant's reply, and don't put labels like 'User:' in front.",
+    "assistant_system": "You are a helpful assistant. Reply in under 120 words. Only include code if the user asks for code, and keep it short."
+  },
+  "words": 8532,
+  "approx_tokens": 11518,
+  "turn_attempts": 153,
+  "forced_lines": [],
+  "leaks_kept": {
+    "12": [
+      "s1_r1:pandas"
+    ],
+    "53": [
+      "s1_p1:inr"
+    ],
+    "78": [
+      "s1_c1:xlsx",
+      "s1_c1:excel"
+    ]
+  },
+  "seconds": 974,
+  "created": "2026-12-17 14:54:24"
+}

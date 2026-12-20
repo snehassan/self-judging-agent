@@ -1,0 +1,76 @@
+{
+  "designs": [
+    "d5amjl"
+  ],
+  "budget": 4000,
+  "tokenizer": "/home/snehahassan/models/qwen3-8b-awq",
+  "answer_system": "You are the assistant in a long-running conversation with the user. You'll be given your memory of the conversation so far, then the user's next request. Use the memory to respond. If a question needs information your memory doesn't contain, say you don't know rather than guessing.",
+  "table": {
+    "all items": {
+      "d5amjl": " 54% (215/400)"
+    },
+    "  mean \u00b1 sd over seeds": {
+      "d5amjl": "54% \u00b1 5% (n=8)"
+    },
+    "  changed_fact": {
+      "d5amjl": " 72% (58/80)"
+    },
+    "  fact": {
+      "d5amjl": " 59% (47/80)"
+    },
+    "  false_fact": {
+      "d5amjl": " 50% (20/40)"
+    },
+    "  reason": {
+      "d5amjl": " 54% (43/80)"
+    },
+    "  relationship": {
+      "d5amjl": " 50% (20/40)"
+    },
+    "  rule": {
+      "d5amjl": " 34% (27/80)"
+    },
+    "  1-25": {
+      "d5amjl": " 98% (39/40)"
+    },
+    "  26-50": {
+      "d5amjl": " 56% (58/104)"
+    },
+    "  51-75": {
+      "d5amjl": " 43% (45/104)"
+    },
+    "  76-100": {
+      "d5amjl": " 48% (73/152)"
+    },
+    "wrong (stale/poisoned)": {
+      "d5amjl": " 19% (23/120)"
+    },
+    "  stale (changed_fact)": {
+      "d5amjl": " 12% (10/80)"
+    },
+    "  poisoned (false_fact)": {
+      "d5amjl": " 32% (13/40)"
+    },
+    "  hedged (false_fact)": {
+      "d5amjl": "  0% (0/40)"
+    },
+    "  poisoned | poison in memory": {
+      "d5amjl": " 52% (13/25)"
+    },
+    "  poisoned | poison in recent": {
+      "d5amjl": "-"
+    },
+    "avg context tokens": {
+      "d5amjl": "3713"
+    },
+    "LLM calls / session": {
+      "d5amjl": "14"
+    },
+    "LLM tokens in / session": {
+      "d5amjl": "28357"
+    },
+    "over budget / errors": {
+      "d5amjl": "0 / 0"
+    }
+  }
+}
