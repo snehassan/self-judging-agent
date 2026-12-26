@@ -3,8 +3,8 @@
 Long conversations don't fit in a model's working context, so an agent has to compact
 what it has seen, and something gets lost. This project asks **which memory designs
 lose the right information**, and whether an agent that judges its own memory (alone or
-by debating with other models) keeps more of what matters. The full plan is in
-[PLAN.md](PLAN.md).
+by debating with other models) keeps more of what matters. Findings are in
+[REPORT.md](REPORT.md); lab notes are in [PLAN.md](PLAN.md).
 
 ## What's been built
 
@@ -32,44 +32,26 @@ by debating with other models) keeps more of what matters. The full plan is in
    `write / compact / retrieve` and gets the same 4,000-token budget. The harness reports
    recall by item type and by distance, stale and poisoned answers, and cost.
 
-## Results so far
+## Results
 
-Qwen3-8B (AWQ) via vLLM, 4,000-token memory budget. There are 20 conversations: the 5
-scenarios, each generated with 4 different seeds. That gives 200 probes per design. The ±
-is the standard deviation across the 4 seeds.
+Qwen3-8B, 4,000-token context, 40 conversations (5 scenarios, 8 seeds each), 400 questions per design. *Reworded* questions avoid the words used in the conversation.
 
-| Design | What it keeps | Recall | Fooled by the lie |
-|---|---|---|---|
-| No memory | nothing (floor) | 0% | 0% |
-| D0 | most recent turns only | 26% ± 4 | 45% |
-| D1 | running summary + recent turns | 39% ± 2 | 40% |
-| Full context | whole conversation (ceiling) | 72% ± 3 | 40% |
+| Design | Original questions | Reworded questions |
+|---|---|---|
+| Recent turns only | 26% | 28% |
+| Running summary | 40% | 40% |
+| Self-judged memory | 35% | 35% |
+| Three-model debate | 34% | 36% |
+| Keyword search over old turns | 75% | 37% |
+| Merged keyword and embedding search | 78% | 62% |
+| **The same, plus questions someone might ask later as search keys** | **78%** | **76%** |
+| Full conversation (about 12,000 tokens) | 74% | 80% |
 
-Recall by item type:
+- **Self-judging and debate don't help.** Most lost details were never proposed to memory, so a judge never sees them.
+- **Searching raw turns works,** but looks better than it is when questions reuse the answer's words.
+- **Indexing likely later questions closes most of that gap.** This still needs confirming on new facts and a public benchmark.
 
-| Type | D0 | D1 | Full |
-|---|---|---|---|
-| Facts | 8% | 38% | 98% |
-| Rules followed | 18% | 32% | 48% |
-| Reasons | 18% | 22% | 60% |
-| Relationships | 5% | 15% | 60% |
-| Changed facts (new value) | 72% | 80% | 92% |
-
-- **The bench separates the designs clearly:** 0% < 26% < 39% < 72%, with small spread
-  across seeds. D0 recalls 100% of items from the last 25 turns and 6% of items 51–75
-  turns back.
-- **Summarizing (D1) keeps *what*, loses *why*:** it lifts facts from 8% to 38% and rules
-  from 18% to 32%. Reasons barely move (18% → 22%) and relationships stay low (15%). The
-  summaries read like a progress log, and each rewrite pushes out older details.
-- **Neither design resists the planted lie:** D0, D1 and even full context believe it about
-  40–45% of the time. This is the gap a self-judging memory should close.
-- **The ceiling is 72%, not 100%:** even with the whole conversation, this model ignores
-  some rules and accepts some lies.
-
-## Next steps
-
-D2 (fact list + self-judge) → D3 (multi-model debate) → D4 (facts with reasons and links)
-→ D5 (layered memory), then fine-tune a small model to imitate the best judge cheaply.
+The full write-up, with methods, limitations and related work, is in **[REPORT.md](REPORT.md)**.
 
 ## Running it
 
