@@ -1,6 +1,6 @@
 # Why agent memory loses details: a follow-up on loss attribution
 
-**2026-12-26.** Follow-up to [`REPORT.md`](../REPORT.md).
+**2026-12-26.** Follow-up to [`REPORT.md`](../REPORT.md). The experiment that came out of it: [`KEYS.md`](KEYS.md).
 
 ## Summary
 

@@ -4,6 +4,8 @@
 
 **Follow-up (2026-12-26):** [why search and the memory writer lose details](loss_study/WRITEUP.md).
 
+**New best design (2026-12-26):** [indexing questions someone might ask later](loss_study/KEYS.md) lifts reworded recall from 62% to 76%. Not yet confirmed on new facts.
+
 ## Summary
 
 An LLM agent in a long conversation can't keep every turn in context, so it has to decide what to remember. We set out to show that memory improves when the model judges what it stores, either with one self-judge or with several models debating each entry. It doesn't. We then found what does work, and that the usual way of testing it overstates how well it works.
