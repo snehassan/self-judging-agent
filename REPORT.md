@@ -2,6 +2,8 @@
 
 **2026-12-18, updated 2026-12-20.** Code and results: branch `progress-2026-12-12`. Lab notes: `PLAN.md`. Bench details: `data/README.md`. How to reproduce: last section.
 
+**Follow-up (2026-12-26):** [why search and the memory writer lose details](loss_study/WRITEUP.md).
+
 ## Summary
 
 An LLM agent in a long conversation can't keep every turn in context, so it has to decide what to remember. We set out to show that memory improves when the model judges what it stores, either with one self-judge or with several models debating each entry. It doesn't. We then found what does work, and that the usual way of testing it overstates how well it works.
