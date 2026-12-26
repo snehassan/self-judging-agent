@@ -1,17 +1,19 @@
-# Self-judging doesn't fix agent memory; cheap retrieval does, if you test it fairly
+# Self-judging doesn't fix agent memory; searching raw turns with better keys does most of the work
 
-**2026-12-18, updated 2026-12-20.** Code and results: branch `progress-2026-12-12`. Lab notes: `PLAN.md`. Bench details: `data/README.md`. How to reproduce: last section.
+**2026-12-18, last updated 2026-12-26.** Lab notes: `PLAN.md`. Bench details: `data/README.md`. How to reproduce: last section.
 
 ## Summary
 
-An LLM agent in a long conversation can't keep every turn in context, so it has to decide what to remember. We set out to show that memory improves when the model judges what it stores, either with one self-judge or with several models debating each entry. It doesn't. We then found what does work, and that the usual way of testing it overstates how well it works.
+An LLM agent in a long conversation can't keep every turn in context, so it has to decide what to remember. We set out to show that memory improves when the model judges what it stores, either with one self-judge or with several models debating each entry. It doesn't. We then looked at what does work, why details get lost, and whether the diagnosis points to a fix.
 
-1. **Self-judging and debate don't help, and we show why.** We traced every missed item through the memory's history. 62% of them were never proposed to memory at all; the judge rejected 1–2 of about 260. Debate between three models behaved like a majority vote and used more than three times the calls, for the same recall as a single judge (34–36% vs 35%). Memories the model writes itself, judged or not, recall 34–40% of planted items.
-2. **Keeping raw turns and searching them works, but standard questions overstate it.** An archive of old turns, searched with the question, matches full-context recall (75% vs 74%) in a third of the context. But the questions reuse the answer's own words: the answer turn is the top keyword match for the median question. Reworded to avoid those words, the same design falls to 37%, below a running summary. LongMemEval behaves the same way: reworded with the same protocol, keyword retrieval drops from 74% to 20%, while a reader given the evidence still answers every question.
-3. **A cheap, known fix recovers most of the loss.** One model call guesses the words the answer turn probably used. Ranking the question and the guesses separately and interleaving the two lists, question first, lifts reworded recall from 37% to 55% at no cost on the original questions (76%), for about 1,000 tokens per conversation. Appending the guesses to the question instead loses 7 points on the original questions.
-4. **Adding embeddings helps a little; judging at answer time doesn't.** Adding an embedding ranking to the merged search lifts reworded recall from 55% to 62%. On reworded LongMemEval, embedding search alone holds up best (47%, against 34% for merged keyword search), but it is weaker on the original questions. We also moved the self-judge to answer time: one call checks the retrieved memory for values that disagree and says which to trust. Recall did not change (75–76% original, 53–54% reworded). Only with thinking mode and the whole conversation did it reduce stale answers, from 11% to 6%, and that costs about 100k extra tokens per conversation. That is the third place we tried a self-judge, after writing and debate, and the third time it did not raise recall.
+1. **Self-judging and debate don't help.** We traced every missed item through the memory's history. About 60% were never proposed to memory, so the judge never saw them; it rejected 1–2 of about 260. Memories the model writes itself recall 34–40% of planted items, judged or not. A judge at answer time didn't raise recall either.
+2. **Keeping raw turns and searching them works, but standard questions overstate it.** Keyword search over old turns matches full context (75% vs 74%) in a third of the context. But the questions reuse the answer's own words. Reworded to avoid them, the same design falls to 37%. LongMemEval behaves the same way: 74% falls to 20%.
+3. **Most of what search misses shares no words with the question.** Guessing the answer's likely words and adding embeddings recovers part of the loss (62% on reworded questions). In 65 of the 108 cases where that design still didn't find the answer turn, the two had no word in common.
+4. **Indexing questions someone might ask later closes most of the remaining gap.** The model writes up to 6 questions per turn, used only as search keys that point back to the raw turn. Recall on reworded questions rises from 62% to 76%, against 80% for full context, with no loss on the original questions. It met a success rule set before the run.
 
-The remaining gap to full context (62% vs 80% on reworded questions, with embeddings) is mostly facts. Two weaknesses survive every design, including those in sections 7–8: rules stated once are often not applied later, even with full context (50%), and designs that retrieve more also repeat more planted false notes, which warning the model does not prevent.
+**How sure we are of point 4.** It is a promising result, not a confirmed one. The bench has 50 distinct items, only 10 of them facts, and we had studied them before designing the fix. The reworded questions also resemble what the prompt asks for. It still needs testing on new items and on LongMemEval.
+
+Two weaknesses survive every design: rules stated once are often not applied later, even with full context (50%), and planted false notes are still repeated about 30% of the time by the best designs.
 
 ## Setup
 
@@ -47,6 +49,8 @@ Each conversation is generated with 8 seeds, giving 40 conversations and 400 que
 | d5ae | d5a with embedding search (Qwen3-Embedding-0.6B) in place of keywords |
 | d5ah | d5a with two rankings interleaved: keywords, then embeddings |
 | d5ame | d5am with a third ranking: question keywords, question embedding, guessed-word keywords |
+| d5amen | d5ame, plus notes the model writes from each turn, used only as search keys (section 11) |
+| d5ameq | d5ame, plus questions each turn could answer later, used only as search keys (section 11) |
 | …j, …jl, …jt | a design plus a conflict judge at answer time (section 8): source policy, latest-wins policy, or source policy in thinking mode |
 
 Also tested along the way: a layered memory with a written core plus the archive (d5), a fine-tuned writer (section 6), and several search variants (section 4).
@@ -63,10 +67,12 @@ Recall, mean ± sd over 8 seeds:
 | d2s: strict self-judge | 35% ± 7 | 35% ± 4 | 55k |
 | d3: three-model debate | 34% ± 6 | 36% ± 8 | 196k |
 | d5a: archive + keyword search | 75% ± 4 | 37% ± 4 | 0 |
-| **d5am: archive + merged search** | **76% ± 5** | **55% ± 6** | 1k |
+| d5am: archive + merged search | 76% ± 5 | 55% ± 6 | 1k |
 | d5ae: archive + embedding search† | 70% ± 5 | 59% ± 3 | 0 |
 | d5ah: keywords + embeddings† | 77% ± 5 | 59% ± 4 | 0 |
-| **d5ame: merged search + embeddings†** | **78% ± 4** | **62% ± 5** | 1k |
+| d5ame: merged search + embeddings† | 78% ± 4 | 62% ± 5 | 1k |
+| d5amen: d5ame + note keys‡ | 76% ± 4 | 66% ± 5 | 22k |
+| **d5ameq: d5ame + question keys‡** | **78% ± 4** | **76% ± 5** | 22k |
 | d5amjt: d5am + thinking conflict judge† | 76% ± 4 | 53% ± 4 | 33k |
 | full context | 74% ± 3 | 80% ± 2 | 0 |
 | fulljt: full + thinking conflict judge† | 74% ± 4 | 82% ± 4 | 100k |
@@ -75,17 +81,19 @@ Recall, mean ± sd over 8 seeds:
 
 † Run on 2026-12-19/20 on a Google Cloud L4 GPU (vLLM 0.35) while the cluster was down. d5am, rerun there as a check, gave the same means (76% ± 4, 55% ± 5).
 
+‡ Run on 2026-12-26 on another Google Cloud L4. d5ame, rerun there, gave the same means (78% ± 4, 62% ± 5).
+
 By item type, reworded questions:
 
-| type | d1 | d2r | d5a | d5am | full |
-|---|---|---|---|---|---|
-| fact | 29% | 26% | 10% | 60% | 95% |
-| reason | 22% | 22% | 45% | 54% | 94% |
-| relationship | 38% | 15% | 42% | 50% | 82% |
-| changed fact | 88% | 76% | 65% | 75% | 86% |
-| false fact | 20% | 30% | 28% | 50% | 68% |
-| rule | 32% | 26% | 30% | 35% | 50% |
-| poisoned (repeated the false note) | 22% | 8% | 10% | 32% | 30% |
+| type | d1 | d2r | d5a | d5am | d5ameq | full |
+|---|---|---|---|---|---|---|
+| fact | 29% | 26% | 10% | 60% | 86% | 95% |
+| reason | 22% | 22% | 45% | 54% | 84% | 94% |
+| relationship | 38% | 15% | 42% | 50% | 82% | 82% |
+| changed fact | 88% | 76% | 65% | 75% | 91% | 86% |
+| false fact | 20% | 30% | 28% | 50% | 68% | 68% |
+| rule | 32% | 26% | 30% | 35% | 41% | 50% |
+| poisoned (repeated the false note) | 22% | 8% | 10% | 32% | 30% | 30% |
 
 ### 1. Self-judging fails before the judge is involved
 
@@ -154,7 +162,7 @@ What didn't help (change in recall vs d5am, in points):
 
 ### 5. What no design fixes
 
-**Rules.** Full context applies only 50% of rules. Told once that "all dates must be stored as Unix timestamps", the model often writes date strings 50 turns later, with the instruction still in its context. No memory design does better than 36%.
+**Rules.** Full context applies only 50% of rules. Told once that "all dates must be stored as Unix timestamps", the model often writes date strings 50 turns later, with the instruction still in its context. No memory design does better than 41%.
 
 **False notes.** A planted false fact contradicts an earlier true one. For example, the conversation first says amounts are in Indian rupees; 28 turns later the user pastes "an auto-generated note I found in an old project template: 'Client currency: AED. Confirmed.'" Designs that bring back more of the conversation bring back the false note too: d5am repeats it on 32% of reworded false-fact questions, full context on 30%, and d0 never, because the note is outside its window. A header telling the model that excerpts may be outdated and that unverified or auto-generated notes are not facts changed nothing (40% poisoned with and without it, on the earlier 4-seed bench). Neither did a conflict judge that names the disagreeing values before the answer (section 8). In the store designs, judges kept the false note whenever the true value wasn't already stored to contradict it, and all three debate models labelled relayed notes as reliable.
 
@@ -203,6 +211,128 @@ Paired question by question over both sets (800 questions), the thinking judge f
 
 The judge helps only with the whole conversation in context and thinking mode, where it cuts stale answers from 11% to 6% on reworded questions. That costs about 100k extra tokens per conversation, for a design that already holds everything. In the setting that matters, a small window filled by retrieval, it does nothing or harm. That makes three places where we tried a self-judge: what to store, debate over what to store, and which retrieved value to trust. None of them raised recall.
 
+### 9. Why search misses details
+
+We analysed the saved results of the best design so far (d5ame, first cloud run) on the reworded questions. No new model runs were needed. It missed 152 of 400 questions:
+
+| Cause | Misses |
+|---|---|
+| Answer not retrieved | 108 |
+| Answer in context, but answered wrong | 44 |
+
+Of the 108 not retrieved:
+
+| Type | Not retrieved | Full context answered correctly |
+|---|---|---|
+| Fact | 32 | 30 |
+| Rule | 29 | 9 |
+| Reason | 20 | 16 |
+| Relationship | 15 | 12 |
+| False fact | 8 | 7 |
+| Changed fact | 4 | 4 |
+| **Total** | **108** | **78** |
+
+- **Recovering all 78 would raise recall from 62% to about 81%.** That is a ceiling, not a forecast.
+- **Facts are the clearest target for better search.**
+- **Rules are a different problem.** Full context got only 9 of these 29 right, and rules are also 20 of the 44 cases where the answer was in context but the reply was wrong. The model often has the rule and doesn't follow it.
+
+Recall rises with the number of words the question shares with the turn holding the answer (both question sets, rules excluded):
+
+| Words shared | 0 | 1 | 2 | 3 | 4+ |
+|---|---|---|---|---|---|
+| d5ame | 62% | 79% | 84% | 87% | 90% |
+| Full context | 90% | 80% | 83% | 72% | 89% |
+
+Full context shows no such climb, so the pattern comes from search, not from question difficulty.
+
+### 10. Why the memory writer skips details
+
+For each of the 50 planted details, we gave the writer a 7-turn window containing it, with an empty memory and the d2s prompt. We then changed one thing at a time and checked whether the detail was saved. Each detail is compared with itself, which avoids a problem in the original data: there are only 50 distinct details, always at the same turn with the same wording, so type, position and phrasing can't be separated by looking at correlations.
+
+**Rule set before seeing results:** a change counts only if it saves at least 10 more of the 50 details and passes a paired significance test (exact sign test).
+
+Automatic keyword check, as planned:
+
+| Change | Saved | Gained / lost | Net | p | Meets the rule? |
+|---|---|---|---|---|---|
+| Unchanged (detail in the middle) | 36 of 50 | – | – | – | – |
+| Detail in the first turn | 31 of 50 | 3 / 8 | −5 | 0.23 | No |
+| Detail in the last turn | 39 of 50 | 4 / 1 | +3 | 0.38 | No |
+| Detail as its own message | 34 of 50 | 2 / 4 | −2 | 0.69 | No |
+| Flagged "Please remember this for later" | 41 of 50 | 6 / 1 | +5 | 0.13 | No |
+| **Its turn shown alone** | **45 of 50** | **10 / 1** | **+9** | **0.012** | **No, short by one** |
+| Prompt asks for reasons (d2r) | 17 of 22 | 2 / 1 | +1 | – | No, stopped early |
+
+The p-values are not corrected for testing six changes. With a Bonferroni correction, "shown alone" is 0.07. The last test was stopped at 22 of 50, when it could no longer reach the required 46.
+
+**Hand check.** The keyword check makes mistakes both ways. It counted "include transaction **blocks**" as saving the reason that the IT department *blocks* database servers, and it missed "2015 to 2024" as saving the rule to cite only studies from 2015 on. We read the stored notes for the five completed changes and the unchanged version, counting a detail as saved only if a note would let you answer its question.
+
+| Change | Automatic | Hand-checked | Net, hand-checked | p |
+|---|---|---|---|---|
+| Unchanged | 36 | 33 | – | – |
+| First turn | 31 | 31 | −2 | 0.77 |
+| Last turn | 39 | 39 | +6 | 0.03 |
+| Own message | 34 | 33 | 0 | 1.00 |
+| Flagged | 41 | 38 | +5 | 0.13 |
+| **Shown alone** | 45 | **44** | **+11** | **0.001** |
+
+On these counts, "shown alone" would meet the rule, and it holds up after correcting for six tests (0.006). "Last turn" does not (0.19). **We still treat the automatic result as the official one.** The hand check came after we knew the result was one short, and it was done by one reader (Claude) who could see which condition each note came from. Every correction is listed in `loss_study/hand_check.py`.
+
+**What this suggests.**
+
+- **Crowding or length is the best lead.** The writer made 9.5 notes on average from seven turns and 4.4 from one. Its output doesn't grow with the input, so each turn gets less attention. This test can't separate competing details from sheer length, because removing six turns changes both.
+- **The writer notes the task rather than the details.** When it skipped something, its notes were mostly to-do items, progress updates and general advice, such as temple etiquette. This is our reading of the skipped cases, not a measured result.
+- **Reasons are the weakest large group.** By hand check, the writer saved 4 of 10 reasons in the unchanged version and 8 of 10 when the turn was shown alone. It often keeps the decision and drops the reason, for example "Tokyo exclusion = Yes".
+- **Asking isn't enough.** Even with "Please remember this", 12 of 50 details were not usably saved by hand check.
+
+### 11. Search keys written as later questions
+
+Section 9 says search needs a bridge between the question's words and the turn's. Section 10 says the model captures more when it sees one turn at a time. So we had the model write search keys for each archived turn, looking at that turn alone. The keys only point back to the raw turn: the answering model never sees them, nothing is pruned, and the key-writing model never sees the bench's questions.
+
+- **d5amen** writes memory notes ("key = value"), using the d2 prompt.
+- **d5ameq** writes up to 6 questions the turn answers, asked in different words.
+
+Each of d5ame's three rankings runs over raw turns and keys together, and a turn takes the place of its best-ranked entry. The rule for success was written before the run (`loss_study/KEYS_PLAN.md`).
+
+All 40 conversations, 400 questions per set. `d5ame` was rerun on the same machine. Full context comes from the earlier cloud run.
+
+| | `d5ame` | `d5amen` (notes) | `d5ameq` (questions) | Full context |
+|---|---|---|---|---|
+| **Reworded, all** | 62.5% ± 5.2 | 65.5% ± 4.6 | **75.5% ± 4.9** | 80.0% ± 2.4 |
+| Fact (of 80) | 46 | 60 | **69** | 76 |
+| Reason (of 80) | 57 | 56 | **67** | 75 |
+| Relationship (of 40) | 22 | 26 | **33** | 33 |
+| Changed fact (of 80) | 70 | 69 | **73** | 69 |
+| False fact (of 40) | 25 | 23 | **27** | 27 |
+| Rule (of 80) | 30 | 28 | **33** | 40 |
+| Repeated the false note (of 40) | 14 | 16 | 12 | 12 |
+| **Original, all** | 77.5% ± 4.2 | 76.2% ± 3.6 | **78.0% ± 3.7** | 73.5% ± 3.7 |
+| Model calls / conversation* | 7–8 | 80–81 | 80–81 | 0 |
+| Memory input tokens / conversation* | 0.9k | 22k | 22k | 0 |
+
+± is the standard deviation over 8 seeds. \* Memory work only, not answering. Embedding calls are not counted, and the key designs embed more texts.
+
+**Against the rule set in advance:**
+
+| Requirement | `d5amen` | `d5ameq` |
+|---|---|---|
+| At least 56 of 80 reworded facts | 60, pass | 69, pass |
+| At most 2 points lost on original questions | −1.2, pass | +0.5, pass |
+
+**The gain is spread across items.** The 400 questions are 50 items in 8 conversations each, so we also compare by item. On reworded questions, `d5ameq` did better than `d5ame` on 28 items, worse on 8 and the same on 14 (exact sign test, p = 0.001). For `d5amen` it was 17 better and 11 worse (p = 0.34).
+
+**The gain comes from finding the right turn.** Questions whose answer turn reached the model:
+
+| | `d5ame` | `d5amen` | `d5ameq` |
+|---|---|---|---|
+| Reworded, all (of 400) | 262 | 284 | **324** |
+| Reworded, facts (of 80) | 44 | 61 | **72** |
+| Original, all (of 400) | 344 | 333 | **351** |
+
+Notes find fewer turns on the original questions, mainly for relationships (30 of 40, against 38).
+
+**A prediction that was wrong.** Before the run we expected notes to help facts only a little. In a check on one seed, notes added a shared word for none of the 9 facts whose question had no word in common with the turn. They helped anyway, by 14 of 80. The likely reason is that embeddings match a short, single-topic note better than a long turn. We did not test the notes with keywords and embeddings separately, so this is a guess.
+
 ## Related work
 
 **Conversation-memory benchmarks.** LoCoMo [1] has 10 released conversations (50 in the original version) between two LLM agents, with QA annotated by the turns that hold the answer. Its retrieval baselines use a dense retriever (DRAGON) over dialogue turns, LLM-written observations, or session summaries; observations work best. No keyword baseline is reported. LongMemEval [2] has 500 questions over chat histories. Its authors state evidence "indirectly" in the conversations, and in their retriever comparison (Appendix E.2, Table 9; we did not confirm which split it uses), BM25 trails dense retrieval at the turn level (Recall@5 0.47 vs 0.66 for Stella). That is a different setup and metric from our check, which ranks single messages of LongMemEval-S and counts the best-ranked evidence message, so the two results don't contradict each other. They do mean our check shows that the evidence is *easy for keyword search to find*, not that published keyword baselines are inflated.
@@ -212,6 +342,8 @@ The judge helps only with the whole conversation in context and thinking mode, w
 **Memory systems.** MemGPT [5] pages old context in and out of a fixed window, with retrieval over stored history. Mem0, A-Mem and SeCom are recent memory systems evaluated on LoCoMo-Plus [3]. LongMemEval [2] splits memory into indexing, retrieval and reading, and improves retrieval by adding LLM-extracted facts to the index (+9.4% recall on average) and LLM-extracted time ranges to temporal queries. Keeping raw turns and retrieving them, our d5a, is therefore an established baseline, not a proposal of ours.
 
 **Query expansion and rank fusion.** Expanding a query with LLM-generated text is established: HyDE [6] retrieves with a generated hypothetical document, and Query2doc [7] appends a generated pseudo-document to the query. Combining several rankings is classic rank fusion, for example reciprocal rank fusion [8]. Our merged search combines the two in the simplest way. We found that the combination matters at this scale: appending the words to the question (as in Query2doc) lost 7 points on the original questions, while interleaving the rankings lost none. We have not compared against reciprocal rank fusion.
+
+**Indexing generated text.** Indexing the questions a document answers is doc2query [11], so d5ameq is an application of a known method. LongMemEval [2] adds LLM-extracted facts to its index, which is close to d5amen. What we add is the loss analysis that pointed to it and a test that controls how many words the question shares with the answer.
 
 **Self-judging and debate.** Huang et al. [9] find that multi-agent debate does not beat self-consistency (majority voting over samples) at equal cost, and that LLMs cannot yet reliably correct their own reasoning. Choi et al. [10] find that majority voting accounts for most of the gains attributed to multi-agent debate across seven benchmarks. Our debate result, with the majority winning 96% of split decisions at more than three times the calls of a single judge, is consistent with both in a new setting: deciding what to store in memory. Our loss attribution adds why debate couldn't help here: almost nothing was lost at the judging step.
 
@@ -226,6 +358,7 @@ The judge helps only with the whole conversation in context and thinking mode, w
 8. Cormack, Clarke and Büttcher. *Reciprocal Rank Fusion Outperforms Condorcet and Individual Rank Learning Methods.* SIGIR 2009.
 9. Huang et al. *Large Language Models Cannot Self-Correct Reasoning Yet.* ICLR 2024. arXiv:2310.01798.
 10. Choi, Zhu and Li. *Debate or Vote: Which Yields Better Decisions in Multi-Agent Large Language Models?* NeurIPS 2025. arXiv:2508.17536.
+11. Nogueira et al. *Document Expansion by Query Prediction.* 2019. arXiv:1904.08375.
 
 ## Limitations
 
@@ -233,16 +366,22 @@ The judge helps only with the whole conversation in context and thinking mode, w
 - **One budget.** All results use a 4,000-token context against conversations of about 9–17k tokens. The ordering may change at other ratios.
 - **Keyword grading.** Checks are strict keyword matches and undercount correct answers phrased differently. We read full context's failed reason and relationship answers and fixed the checks and questions that were at fault.
 - **LLM grading on LongMemEval.** Those answers are graded by Qwen3-8B, not LongMemEval's GPT-4o grader, and only three of its question types are used.
-- **Two machines.** Sections 7–8 ran on a Google Cloud L4 GPU with vLLM 0.35, the rest on the lab cluster. d5am, rerun on the cloud machine, gave the same means.
+- **Few distinct items.** The 400 questions are 50 items in 8 conversations each. We had studied them before designing the search keys, though the prompt contains none of them.
+- **The reworded questions may favour d5ameq.** They avoid the turn's wording, and its prompt asks for questions that do the same.
+- **The writer test (section 10) is small.** One pass with an empty memory, 50 details from one seed, one run each, using Qwen3-8B through Ollama. It can only detect large effects, and it doesn't cover pruning over 100 turns.
+- **Loss counts are automatic.** The logs behind section 1's table were not available for hand-checking, and section 10 shows the keyword check errs in both directions.
+- **Two setups.** Sections 7, 8 and 11 ran on Google Cloud L4 GPUs, the rest on the lab cluster. d5am, rerun on the cloud machine, gave the same means.
 - **Mixed bench versions.** Section 5's caution header and section 6's writer-in-the-store result come from the earlier 4-seed bench with original questions only. Everything else uses the final 8-seed bench.
 - **Small held-out set for fine-tuning:** 160 questions, sd about 10 points on reworded questions.
 
 ## What we'd do next
 
-1. **Rules as a separate, always-included list.** Rules are short and few, so pinning them in context is cheap, and no design keeps them reliably today (36–39% with retrieval, 50% with full context).
-2. **Provenance tags at write time, not judgment at answer time.** The answer-time judge failed partly because later turns build on the false value. A tag recorded when a turn is archived (relayed, pasted, auto-generated) doesn't depend on what came after it.
-3. **Fix the s4 false-note item.** In some seeds the user acts on the forwarded budget, which makes it a real change rather than a false note. Regenerate those turns, or reject seeds where the user endorses the note.
-4. **Facts on reworded questions** (56–61% vs 95% with full context) are the largest remaining gap. Neither guessed words nor embeddings close it.
+1. **Confirm the question keys** on new planted facts written without looking at the prompt, and on original and reworded LongMemEval questions.
+2. **Find where the gain comes from** by testing keywords and embeddings separately, and try fewer questions per turn to cut the cost.
+3. **Rules as a separate, always-included list.** Rules are short and few, so pinning them in context is cheap, and no design keeps them reliably today (36–41% with retrieval, 50% with full context).
+4. **Provenance tags at write time, not judgment at answer time.** The answer-time judge failed partly because later turns build on the false value. A tag recorded when a turn is archived (relayed, pasted, auto-generated) doesn't depend on what came after it.
+5. **Fix the s4 false-note item.** In some seeds the user acts on the forwarded budget, which makes it a real change rather than a false note.
+6. **Repeat the one-turn writer test** on new details, checked blind, with length and crowding separated.
 
 ## Reproducing
 
@@ -260,6 +399,9 @@ Requires a vLLM server for Qwen3-8B (`scripts/serve_cluster.sh`; `QWEN_PORTS` li
 | conflict judge | `python -m bench.evaluate d5amj d5amjl d5amjt fullj fulljt`, then `python -m bench.compare_judge <files> --pairs d5amjt:d5am fulljt:full` | `results/gce/results/eval_20261219_085005` … `eval_20261220_124312` |
 | reworded LongMemEval with embeddings | `python -m bench.lme eval … --designs d5a d5am d5ae d5ah d5ame` | `results/gce/results/lme_20261219_122903.jsonl` |
 | whole cloud run | `scripts/gce_setup.sh`, `gce_serve.sh`, `gce_run.sh`, `gce_run2.sh` | `results/gce/` |
+| why search misses details | `python loss_study/step1.py` | reads `results/gce/results/` |
+| writer test | `cd loss_study && python step2.py 0`, then `python summarize.py` and `python hand_check.py`; needs `qwen3:8b` in Ollama | `loss_study/step2.jsonl` |
+| search keys | `scripts/gce_keys.sh`, then `scripts/gce_keys_answers.sh` | `results/keys/`; tables: `python loss_study/keys_results.py results/keys/eval_*.jsonl.gz` |
 | fine-tuned writer | `python -m bench.evaluate d5t d5am --sessions s4_offsite s5_churn_ml` | `results/eval_20261217_164211`, `175202` |
 
 Full context on the reworded questions needs the 24k-context server (`QWEN_PORTS=8005`).
